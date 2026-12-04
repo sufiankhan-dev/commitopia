@@ -1,0 +1,94 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { ContributionCalendar } from "@/types/contributions";
+import { formatNumber } from "@/lib/utils";
+
+const LEVELS = [
+  "bg-border/35",
+  "bg-primary/20",
+  "bg-primary/38",
+  "bg-primary/58",
+  "bg-primary/78",
+  "bg-primary",
+] as const;
+
+function levelForCount(count: number): number {
+  if (count <= 0) return 0;
+  if (count === 1) return 1;
+  if (count === 2) return 2;
+  if (count <= 4) return 3;
+  if (count <= 6) return 4;
+  return 5;
+}
+
+export function ContributionSummary({
+  calendar,
+  weeks = 26,
+}: {
+  calendar: ContributionCalendar;
+  weeks?: number;
+}) {
+  const visibleWeeks = calendar.weeks.slice(-weeks);
+  const total = visibleWeeks
+    .flatMap((week) => week.days)
+    .filter((day) => !day.isFuture)
+    .reduce((sum, day) => sum + day.contributionCount, 0);
+
+  return (
+    <Card className="bg-surface/70">
+      <CardHeader>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle>Contribution summary</CardTitle>
+            <CardDescription>
+              {formatNumber(total)} contributions across the last {visibleWeeks.length} weeks
+            </CardDescription>
+          </div>
+          <span className="font-pixel text-[10px] uppercase tracking-wider text-muted">
+            {calendar.startDate.slice(0, 4)}–{calendar.endDate.slice(0, 4)}
+          </span>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto pb-1">
+          <div
+            className="grid w-max grid-flow-col grid-rows-7 gap-[3px]"
+            role="img"
+            aria-label="Contribution activity heatmap for recent weeks"
+          >
+            {visibleWeeks.flatMap((week, weekIndex) =>
+              Array.from({ length: 7 }, (_, dayIndex) => {
+                const day = week.days[dayIndex];
+                if (!day) {
+                  return (
+                    <span
+                      key={`${weekIndex}-${dayIndex}`}
+                      className="size-3 rounded-[2px] bg-transparent"
+                    />
+                  );
+                }
+                return (
+                  <span
+                    key={day.date}
+                    title={`${day.date}: ${day.contributionCount} contribution${
+                      day.contributionCount === 1 ? "" : "s"
+                    }`}
+                    className={`size-3 rounded-[2px] ${
+                      day.isFuture ? "bg-border/20" : LEVELS[levelForCount(day.contributionCount)]
+                    }`}
+                  />
+                );
+              }),
+            )}
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+          Less
+          {LEVELS.map((level) => (
+            <span key={level} className={`size-2.5 rounded-[2px] ${level}`} />
+          ))}
+          More
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
