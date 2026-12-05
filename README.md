@@ -1,5 +1,9 @@
 # Commitopia
 
+[![MIT License](https://img.shields.io/badge/license-MIT-77D68B.svg)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-15-101713.svg)](https://nextjs.org)
+[![Phaser](https://img.shields.io/badge/Phaser-3-F2C66D.svg)](https://phaser.io)
+
 **Your code builds your world.**
 
 Commitopia turns a year of GitHub contributions into an explorable pixel art city. Each
@@ -17,7 +21,8 @@ can publish a read-only city profile to share with others.
 - XP, streaks, quadratic level curve and seven configuration-driven achievements
 - Private by default, with public profiles at `/city/[username]`
 - Share-card PNG export composed in the browser from the live Phaser canvas
-- Clearly labelled demo mode that works with zero configuration
+- Open source under the MIT license, with a self-hostable Vercel + Neon setup
+- Public repository, contribution guide and issue tracker on GitHub
 
 ## Tech stack
 
@@ -41,8 +46,8 @@ npm run db:migrate
 npm run dev
 ```
 
-Open <http://localhost:3000>. Without environment variables the app still works: visit
-`/demo` for the deterministic demo city, or `/setup` for a configuration checklist.
+Open <http://localhost:3000>. If a required variable is missing, `/setup` shows a
+configuration checklist instead of failing silently.
 
 ### Required environment variables
 
@@ -86,7 +91,6 @@ secret with `openssl rand -base64 32`.
 | `/`                           | Landing page                                   |
 | `/login`                      | GitHub sign-in                                 |
 | `/setup`                      | Configuration checklist                        |
-| `/demo`                       | Full game with deterministic demo data         |
 | `/dashboard`                  | Player overview, city, stats and settings      |
 | `/dashboard/city`             | Focused city view                              |
 | `/city/[username]`            | Public read-only city profile                  |
@@ -162,12 +166,16 @@ refreshing cannot duplicate XP. Achievement unlocks are persisted with a unique
 - All API inputs are validated with Zod; ownership is derived from the session, never from
   a supplied username.
 
-## Demo mode
+## Open source
 
-Demo mode uses a fixed seed with weekend dips, a vacation gap, a 32-day streak and a live
-current streak. Every surface labels it as demo data, and it never mixes with a real
-GitHub account. The demo is intentionally deterministic so screenshots and tests are
-stable.
+Commitopia is released under the [MIT license](LICENSE). The source lives at
+<https://github.com/sufiankhan-dev/commitopia>.
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+- Report bugs and feature ideas in the
+  [issue tracker](https://github.com/sufiankhan-dev/commitopia/issues).
+- Report security issues privately using the process in [SECURITY.md](SECURITY.md).
+- Fork the project and self-host your own city.
 
 ## Testing
 
@@ -179,8 +187,7 @@ npm run build
 ```
 
 The Vitest suite covers calendar normalization (including leap years and missing days),
-building thresholds, deterministic generation, XP, levels, streaks, achievements and demo
-data.
+building thresholds, deterministic generation, XP, levels, streaks and achievements.
 
 ## Deployment (Vercel + Neon)
 

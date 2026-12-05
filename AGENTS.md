@@ -247,7 +247,7 @@ Do not confuse total contributions with total commits.
 
 Do not fabricate contribution values when the API fails.
 
-Provide a clearly labeled demo mode with deterministic sample data for development and preview purposes.
+Do not ship a demo mode or fabricated contribution data. Every city must come from a real GitHub account.
 
 ## 8. City generation system
 
@@ -745,7 +745,7 @@ Use clear error messages.
 
 Never silently replace real data with fake data.
 
-Demo data must be explicitly identified.
+Sample or placeholder data must never be presented as a real player's city.
 
 ## 20. Development phases
 
