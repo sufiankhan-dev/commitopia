@@ -1,4 +1,4 @@
-import { Code2, LayoutGrid, Map, Menu, Route, Star, X } from "lucide-react";
+import { Code2, LayoutGrid, Map, Menu, Route, X } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
@@ -60,12 +60,6 @@ export function SiteHeader() {
           >
             <GithubIcon className="size-4" aria-hidden />
           </a>
-          <Button asChild variant="secondary" size="sm" className="hidden xl:inline-flex">
-            <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
-              <Star aria-hidden />
-              Star on GitHub
-            </a>
-          </Button>
           <Button asChild size="sm">
             <Link href="/login">
               <GithubIcon aria-hidden />
@@ -113,17 +107,6 @@ export function SiteHeader() {
                   </Link>
                 );
               })}
-              <div className="mt-1 border-t border-border/70 p-1 pt-2">
-                <a
-                  href={GITHUB_REPOSITORY_URL}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted hover:bg-elevated hover:text-foreground"
-                >
-                  <Star className="size-4 text-gold" aria-hidden />
-                  Star on GitHub
-                </a>
-              </div>
             </div>
           </details>
         </div>

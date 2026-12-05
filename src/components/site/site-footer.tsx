@@ -144,7 +144,7 @@ export function SiteFooter() {
         aria-hidden
         className="pointer-events-none relative mx-auto w-full max-w-7xl select-none overflow-hidden px-4 sm:px-6"
       >
-        <p className="translate-y-[18%] font-pixel text-[clamp(2.4rem,10vw,8.5rem)] leading-none tracking-[0.08em] text-border/20">
+        <p className="translate-y-[18%] text-center font-pixel text-[clamp(2.4rem,10vw,8.5rem)] leading-none tracking-[0.08em] text-border/20">
           COMMITOPIA
         </p>
       </div>
