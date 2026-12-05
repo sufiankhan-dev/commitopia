@@ -2,6 +2,7 @@ import { GithubIcon } from "@/components/icons/github-icon";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { UserMenu } from "@/components/dashboard/user-menu";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 export interface DashboardHeaderProps {
   name: string;
@@ -30,12 +31,14 @@ export function DashboardHeader({ name, email, image, username, isPublic }: Dash
             >
               My city
             </Link>
-            <Link
-              href="/demo"
+            <a
+              href={GITHUB_REPOSITORY_URL}
+              target="_blank"
+              rel="noreferrer noopener"
               className="rounded-md px-3 py-2 text-sm text-muted hover:bg-elevated hover:text-foreground"
             >
-              Demo
-            </Link>
+              Open source
+            </a>
           </nav>
         </div>
 

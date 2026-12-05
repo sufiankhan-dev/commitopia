@@ -1,12 +1,14 @@
-import { CheckCircle2, CircleAlert, ExternalLink, Play, Terminal } from "lucide-react";
+import { CheckCircle2, CircleAlert, ExternalLink, Terminal } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GithubIcon } from "@/components/icons/github-icon";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getConfigStatus } from "@/lib/server-env";
+import { GITHUB_LICENSE_URL, GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Setup",
@@ -54,9 +56,10 @@ export default function SetupPage() {
             Set up real GitHub cities
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-            Demo mode works out of the box. Real accounts need a Postgres database and a
-            GitHub OAuth app. Everything below is configured through environment
-            variables — no secrets are ever sent to the browser.
+            Commitopia needs a Postgres database and a GitHub OAuth app. Everything below
+            is configured through environment variables — no secrets are ever sent to the
+            browser. The project is open source, so you can also self-host your own
+            instance.
           </p>
         </div>
 
@@ -135,18 +138,41 @@ export default function SetupPage() {
               </ol>
               <div className="mt-5 flex flex-col gap-2">
                 <Button asChild>
-                  <Link href="/demo">
-                    <Play aria-hidden />
-                    Open the demo instead
-                  </Link>
+                  {status.authReady ? (
+                    <Link href="/login">
+                      <GithubIcon aria-hidden />
+                      Connect GitHub
+                    </Link>
+                  ) : (
+                    <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+                      <GithubIcon aria-hidden />
+                      View the source
+                    </a>
+                  )}
                 </Button>
                 <Button asChild variant="outline">
-                  <a href="https://github.com/settings/developers" target="_blank" rel="noreferrer">
+                  <a
+                    href="https://github.com/settings/developers"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
                     GitHub Developer Settings
                     <ExternalLink aria-hidden />
                   </a>
                 </Button>
               </div>
+              <p className="mt-4 text-xs leading-relaxed text-muted">
+                Open source under the{" "}
+                <a
+                  href={GITHUB_LICENSE_URL}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-secondary underline decoration-border underline-offset-4 hover:text-foreground"
+                >
+                  MIT license
+                </a>
+                .
+              </p>
             </CardContent>
           </Card>
         </div>

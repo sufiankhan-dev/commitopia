@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getConfigStatus } from "@/lib/server-env";
 import { getCurrentSession } from "@/lib/session";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -92,15 +93,18 @@ export default async function LoginPage({
               ) : (
                 <div className="space-y-4">
                   <div className="rounded-md border border-gold/35 bg-gold/10 px-3 py-2.5 text-xs leading-relaxed text-gold">
-                    This build is missing GitHub and database configuration. You can still
-                    explore the full game with the deterministic demo city.
+                    This build is missing GitHub and database configuration. Add the
+                    environment variables from the setup guide to enable sign in.
                   </div>
                   <div className="flex flex-col gap-2">
                     <Button asChild variant="secondary">
-                      <Link href="/demo">Play the demo city</Link>
+                      <Link href="/setup">View setup instructions</Link>
                     </Button>
                     <Button asChild variant="outline">
-                      <Link href="/setup">View setup instructions</Link>
+                      <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+                        <GithubIcon aria-hidden />
+                        View the source
+                      </a>
                     </Button>
                   </div>
                 </div>

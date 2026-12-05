@@ -18,7 +18,6 @@ import type {
   CitySettings,
   PublicCityData,
 } from "@/types/city";
-import { DEMO_USERNAME, createDemoPublicCity } from "@/lib/demo";
 
 export interface DashboardUser {
   id: string;
@@ -168,7 +167,6 @@ async function persistAndBuild(
 
   return {
     source: contributions.source,
-    isDemo: false,
     username: contributions.viewer.login,
     displayName: contributions.viewer.name ?? dashboardUser.name,
     avatarUrl: dashboardUser.image ?? contributions.viewer.avatarUrl ?? null,
@@ -189,10 +187,6 @@ export type PublicCityResult =
 export async function getPublicCity(usernameInput: string): Promise<PublicCityResult> {
   const username = normalizeUsername(usernameInput);
   if (!username) return { status: "not_found" };
-
-  if (username === DEMO_USERNAME) {
-    return { status: "ok", data: createDemoPublicCity() };
-  }
 
   const db = getDb();
   const [row] = await db
@@ -253,7 +247,6 @@ export async function getPublicCity(usernameInput: string): Promise<PublicCityRe
       calendar: cacheRow.calendar,
       achievements: achievementViews(stats, unlockedAtByKey),
       stats,
-      isDemo: false,
     },
   };
 }

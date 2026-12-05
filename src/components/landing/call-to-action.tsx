@@ -1,7 +1,8 @@
-import { ArrowRight, Sparkles } from "lucide-react";
+import { Sparkles, Star } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 export function CallToAction() {
   return (
@@ -35,14 +36,14 @@ export function CallToAction() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="secondary">
-              <Link href="/demo">
-                Try the demo
-                <ArrowRight aria-hidden />
-              </Link>
+              <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+                <Star aria-hidden />
+                Star on GitHub
+              </a>
             </Button>
           </div>
           <p className="mt-4 text-xs text-muted">
-            Free, read-only, and yours to make private at any time.
+            Open source, read-only, and yours to make private at any time.
           </p>
         </div>
       </div>

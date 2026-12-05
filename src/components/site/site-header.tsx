@@ -1,14 +1,15 @@
-import { Menu } from "lucide-react";
+import { Menu, Star } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 const links = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#features", label: "Features" },
   { href: "/#example", label: "Example city" },
-  { href: "/demo", label: "Play demo" },
+  { href: GITHUB_REPOSITORY_URL, label: "Open source", external: true },
 ];
 
 export function SiteHeader() {
@@ -18,20 +19,35 @@ export function SiteHeader() {
         <Logo />
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-elevated hover:text-foreground"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {links.map((link) =>
+            link.external ? (
+              <a
+                key={link.href}
+                href={link.href}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-elevated hover:text-foreground"
+              >
+                {link.label}
+              </a>
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-elevated hover:text-foreground"
+              >
+                {link.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
           <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
-            <Link href="/demo">Explore demo</Link>
+            <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+              <Star aria-hidden />
+              Star on GitHub
+            </a>
           </Button>
           <Button asChild size="sm">
             <Link href="/login">
@@ -48,15 +64,27 @@ export function SiteHeader() {
               <Menu className="size-4" aria-hidden />
             </summary>
             <div className="absolute right-0 top-11 z-50 w-52 rounded-lg border border-border bg-surface p-1.5 shadow-xl">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="block rounded-md px-3 py-2 text-sm text-muted hover:bg-elevated hover:text-foreground"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {links.map((link) =>
+                link.external ? (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="block rounded-md px-3 py-2 text-sm text-muted hover:bg-elevated hover:text-foreground"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="block rounded-md px-3 py-2 text-sm text-muted hover:bg-elevated hover:text-foreground"
+                  >
+                    {link.label}
+                  </Link>
+                ),
+              )}
             </div>
           </details>
         </div>

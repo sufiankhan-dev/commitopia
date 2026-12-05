@@ -1,9 +1,10 @@
-import { ArrowRight, Lock, MousePointerClick, Sparkles, ZoomIn } from "lucide-react";
+import { Lock, MousePointerClick, Sparkles, Star, ZoomIn } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 const quickFacts = [
   { icon: MousePointerClick, label: "Drag, zoom & inspect every day" },
@@ -27,7 +28,7 @@ export function HeroSection() {
         <div className="animate-fade-up">
           <Badge variant="primary" className="mb-5">
             <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-            A GitHub-powered city builder
+            A GitHub-powered open-source city builder
           </Badge>
 
           <h1 className="font-pixel text-[2rem] leading-[1.18] tracking-tight sm:text-5xl lg:text-[3.35rem]">
@@ -57,10 +58,10 @@ export function HeroSection() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="secondary">
-              <Link href="/demo">
-                Explore the demo
-                <ArrowRight aria-hidden />
-              </Link>
+              <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+                <Star aria-hidden />
+                View on GitHub
+              </a>
             </Button>
           </div>
 
@@ -91,10 +92,10 @@ export function HeroSection() {
                 <span className="size-2 rounded-full bg-primary/70" />
               </div>
               <span className="font-pixel text-[10px] uppercase tracking-[0.16em] text-muted">
-                demo district
+                example skyline
               </span>
               <span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">
-                Live
+                Preview
               </span>
             </div>
 
@@ -112,19 +113,19 @@ export function HeroSection() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3">
               <div>
-                <p className="font-pixel text-xs text-foreground">Pixel Pioneer</p>
-                <p className="text-[11px] text-muted">371 days · 53 weeks</p>
+                <p className="font-pixel text-xs text-foreground">Example skyline</p>
+                <p className="text-[11px] text-muted">53 weeks · 371 plots</p>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="gold">Level 42</Badge>
-                <Badge variant="primary">18,420 XP</Badge>
+                <Badge variant="gold">7 tiers</Badge>
+                <Badge variant="primary">1 landmark</Badge>
               </div>
             </div>
           </div>
 
           <div className="absolute -right-2 -top-4 hidden animate-float rounded-lg border border-border bg-elevated/95 px-3 py-2 shadow-lg backdrop-blur-sm sm:block">
-            <p className="text-[9px] uppercase tracking-[0.16em] text-muted">This week</p>
-            <p className="font-pixel text-xs text-primary">+348 XP</p>
+            <p className="text-[9px] uppercase tracking-[0.16em] text-muted">Open source</p>
+            <p className="font-pixel text-xs text-primary">MIT licensed</p>
           </div>
 
           <div className="absolute -bottom-4 -left-2 hidden rounded-lg border border-border bg-elevated/95 px-3 py-2 shadow-lg backdrop-blur-sm sm:block">

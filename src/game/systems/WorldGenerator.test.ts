@@ -57,14 +57,14 @@ describe("generateCity", () => {
   });
 
   it("is deterministic for the same calendar and player", () => {
-    const first = generateCity(createCalendar(), "pixelpioneer");
-    const second = generateCity(createCalendar(), "pixelpioneer");
+    const first = generateCity(createCalendar(), "examplebuilder");
+    const second = generateCity(createCalendar(), "examplebuilder");
 
     expect(JSON.stringify(first)).toBe(JSON.stringify(second));
   });
 
   it("applies contribution thresholds to building types", () => {
-    const city = generateCity(createCalendar(), "pixelpioneer");
+    const city = generateCity(createCalendar(), "examplebuilder");
     const byDate = new Map(city.tiles.map((tile) => [tile.date, tile]));
 
     expect(byDate.get("2026-01-04")?.buildingType).toBe("park");
@@ -76,7 +76,7 @@ describe("generateCity", () => {
   });
 
   it("marks the busiest day as a landmark and awards tile XP", () => {
-    const city = generateCity(createCalendar(), "pixelpioneer");
+    const city = generateCity(createCalendar(), "examplebuilder");
     const landmark = city.tiles.find((tile) => tile.isLandmark);
     const house = city.tiles.find((tile) => tile.date === "2026-01-05");
 

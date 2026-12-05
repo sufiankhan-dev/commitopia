@@ -2,6 +2,7 @@ import { ArrowRight, Map, Sparkles } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 const steps = [
   {
@@ -75,12 +76,14 @@ export function HowItWorks() {
           <ArrowRight className="size-4" aria-hidden />
         </Link>
         <span className="text-xs text-muted">or</span>
-        <Link
-          href="/demo"
+        <a
+          href={GITHUB_REPOSITORY_URL}
+          target="_blank"
+          rel="noreferrer noopener"
           className="text-sm text-muted underline decoration-border underline-offset-4 hover:text-foreground"
         >
-          try it with sample data first
-        </Link>
+          explore the source on GitHub
+        </a>
       </div>
     </section>
   );

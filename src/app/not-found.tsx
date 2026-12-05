@@ -1,8 +1,10 @@
-import { ArrowLeft, Compass } from "lucide-react";
+import { Compass } from "lucide-react";
 import Link from "next/link";
+import { GithubIcon } from "@/components/icons/github-icon";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { Button } from "@/components/ui/button";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 export default function NotFound() {
   return (
@@ -30,10 +32,10 @@ export default function NotFound() {
             <Link href="/">Back to Commitopia</Link>
           </Button>
           <Button asChild variant="secondary">
-            <Link href="/demo">
-              <ArrowLeft aria-hidden />
-              Explore the demo
-            </Link>
+            <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+              <GithubIcon aria-hidden />
+              View source
+            </a>
           </Button>
         </div>
       </main>

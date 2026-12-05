@@ -1,6 +1,5 @@
 import { errorResponse, jsonError, jsonOk } from "@/lib/api/responses";
 import { getPublicCity, normalizeUsername } from "@/lib/city/service";
-import { DEMO_USERNAME } from "@/lib/demo";
 import { isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +14,7 @@ export async function GET(
     return jsonError("That is not a valid GitHub username.", 400, "INVALID_USERNAME");
   }
 
-  if (!isDatabaseConfigured() && normalized !== DEMO_USERNAME) {
+  if (!isDatabaseConfigured()) {
     return jsonError(
       "Public city profiles require database configuration.",
       503,

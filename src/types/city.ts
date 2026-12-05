@@ -40,8 +40,7 @@ export interface CitySettings {
 }
 
 export interface CityExperienceData {
-  source: "github" | "cache" | "demo";
-  isDemo: boolean;
+  source: "github" | "cache";
   username: string;
   displayName: string;
   avatarUrl: string | null;
@@ -67,5 +66,4 @@ export interface PublicCityData {
   calendar: ContributionCalendar;
   achievements: AchievementView[];
   stats: ProgressionSnapshot;
-  isDemo: boolean;
 }

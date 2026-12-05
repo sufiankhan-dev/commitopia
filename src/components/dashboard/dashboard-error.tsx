@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 export interface DashboardErrorProps {
   title: string;
@@ -57,7 +58,10 @@ export function DashboardError({ title, message, code }: DashboardErrorProps) {
             </Button>
           ) : null}
           <Button asChild variant="ghost">
-            <Link href="/demo">Explore the demo</Link>
+            <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+              <GithubIcon aria-hidden />
+              View source
+            </a>
           </Button>
         </div>
 

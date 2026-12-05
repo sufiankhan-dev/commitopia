@@ -1,8 +1,10 @@
-import { ArrowUpRight, CalendarDays, Flame, Trophy } from "lucide-react";
+import { CalendarDays, Flame, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { GithubIcon } from "@/components/icons/github-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GITHUB_REPOSITORY_URL } from "@/lib/site";
 
 const stats = [
   { icon: CalendarDays, label: "Active days", value: "286" },
@@ -25,7 +27,7 @@ export function ExampleSection() {
               className="h-auto w-full drop-shadow-[0_14px_16px_rgba(0,0,0,0.45)]"
             />
             <div className="absolute left-3 top-3 rounded-md border border-border/80 bg-background/85 px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-muted backdrop-blur-sm">
-              Read-only preview
+              Illustrative skyline
             </div>
             <div className="absolute bottom-3 right-3">
               <Badge variant="gold">Level 42</Badge>
@@ -63,13 +65,13 @@ export function ExampleSection() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild>
-              <Link href="/demo">
-                Explore this city
-                <ArrowUpRight aria-hidden />
-              </Link>
+              <Link href="/login">Build my city</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/city/demo">View public profile</Link>
+              <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer noopener">
+                <GithubIcon aria-hidden />
+                View source
+              </a>
             </Button>
           </div>
         </div>

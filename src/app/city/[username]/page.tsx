@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getPublicCity } from "@/lib/city/service";
 import { isDatabaseConfigured } from "@/lib/db";
-import { DEMO_USERNAME } from "@/lib/demo";
 import { formatNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -26,37 +25,37 @@ const loadPublicCity = cache(getPublicCity);
 
 type PageProps = { params: Promise<{ username: string }> };
 
-function isDemoUsername(username: string): boolean {
-  return username.toLowerCase() === DEMO_USERNAME;
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params;
-  if (!isDatabaseConfigured() && !isDemoUsername(username)) {
+  if (!isDatabaseConfigured()) {
     return { title: "City unavailable" };
   }
 
+  let result: Awaited<ReturnType<typeof getPublicCity>>;
   try {
-    const result = await loadPublicCity(username);
-    if (result.status !== "ok") return { title: "City not found" };
-    return {
-      title: `${result.data.username}'s city`,
-      description: `Explore ${result.data.username}'s pixel art Commitopia city — level ${result.data.level}, ${formatNumber(result.data.totalContributions)} contributions.`,
-      openGraph: {
-        title: `${result.data.username}'s Commitopia city`,
-        description: `Level ${result.data.level} · ${formatNumber(result.data.totalXP)} XP · ${formatNumber(result.data.totalContributions)} contributions`,
-        images: ["/assets/previews/hero-city.png"],
-      },
-    };
+    result = await loadPublicCity(username);
   } catch {
     return { title: "City unavailable" };
   }
+
+  if (result.status === "not_found") notFound();
+  if (result.status === "pending") return { title: "City syncing" };
+
+  return {
+    title: `${result.data.username}'s city`,
+    description: `Explore ${result.data.username}'s pixel art Commitopia city — level ${result.data.level}, ${formatNumber(result.data.totalContributions)} contributions.`,
+    openGraph: {
+      title: `${result.data.username}'s Commitopia city`,
+      description: `Level ${result.data.level} · ${formatNumber(result.data.totalXP)} XP · ${formatNumber(result.data.totalContributions)} contributions`,
+      images: ["/assets/previews/hero-city.png"],
+    },
+  };
 }
 
 export default async function PublicCityPage({ params }: PageProps) {
   const { username } = await params;
 
-  if (!isDatabaseConfigured() && !isDemoUsername(username)) {
+  if (!isDatabaseConfigured()) {
     return <Unavailable username={username} />;
   }
 
@@ -84,7 +83,7 @@ export default async function PublicCityPage({ params }: PageProps) {
             the owner to open their dashboard once, then check back.
           </p>
           <Button asChild className="mt-6" variant="secondary">
-            <Link href="/demo">Explore the demo city</Link>
+            <Link href="/">Back home</Link>
           </Button>
         </main>
         <SiteFooter />
@@ -104,7 +103,6 @@ export default async function PublicCityPage({ params }: PageProps) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-pixel text-2xl leading-tight sm:text-3xl">{data.cityName}</h1>
-                {data.isDemo ? <Badge variant="gold">Demo</Badge> : null}
                 <Badge variant="primary">Level {data.level}</Badge>
               </div>
               <p className="mt-2 text-sm text-muted">
@@ -212,11 +210,12 @@ function Unavailable({ username }: { username: string }) {
         <h1 className="font-pixel text-2xl">City profiles need a database</h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
           This deployment cannot load {"@"}
-          {username} yet. The demo city works without any configuration.
+          {username} yet. Add a PostgreSQL database and GitHub OAuth credentials to
+          enable public city profiles.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button asChild variant="secondary">
-            <Link href="/demo">Explore the demo</Link>
+            <Link href="/">Back home</Link>
           </Button>
           <Button asChild>
             <Link href="/setup">Setup guide</Link>
