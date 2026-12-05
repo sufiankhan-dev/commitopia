@@ -1,3 +1,4 @@
+import { CalendarDays, Flame, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ContributionCalendar } from "@/types/contributions";
 import { formatNumber } from "@/lib/utils";
@@ -28,22 +29,25 @@ export function ContributionSummary({
   weeks?: number;
 }) {
   const visibleWeeks = calendar.weeks.slice(-weeks);
-  const total = visibleWeeks
-    .flatMap((week) => week.days)
-    .filter((day) => !day.isFuture)
-    .reduce((sum, day) => sum + day.contributionCount, 0);
+  const visibleDays = visibleWeeks.flatMap((week) => week.days).filter((day) => !day.isFuture);
+  const total = visibleDays.reduce((sum, day) => sum + day.contributionCount, 0);
+  const activeDays = visibleDays.filter((day) => day.contributionCount > 0).length;
+  const bestDay = visibleDays.reduce(
+    (best, day) => (day.contributionCount > best.count ? { count: day.contributionCount, date: day.date } : best),
+    { count: 0, date: "" },
+  );
 
   return (
-    <Card className="bg-surface/70">
+    <Card className="overflow-hidden bg-surface/60">
       <CardHeader>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle>Contribution summary</CardTitle>
             <CardDescription>
               {formatNumber(total)} contributions across the last {visibleWeeks.length} weeks
             </CardDescription>
           </div>
-          <span className="font-pixel text-[10px] uppercase tracking-wider text-muted">
+          <span className="rounded-md border border-border/70 bg-background/50 px-2 py-1 font-pixel text-[9px] uppercase tracking-[0.12em] text-muted">
             {calendar.startDate.slice(0, 4)}–{calendar.endDate.slice(0, 4)}
           </span>
         </div>
@@ -72,7 +76,7 @@ export function ContributionSummary({
                     title={`${day.date}: ${day.contributionCount} contribution${
                       day.contributionCount === 1 ? "" : "s"
                     }`}
-                    className={`size-3 rounded-[2px] ${
+                    className={`size-3 rounded-[2px] transition-transform hover:scale-125 ${
                       day.isFuture ? "bg-border/20" : LEVELS[levelForCount(day.contributionCount)]
                     }`}
                   />
@@ -81,12 +85,29 @@ export function ContributionSummary({
             )}
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] uppercase tracking-wider text-muted">
-          Less
-          {LEVELS.map((level) => (
-            <span key={level} className={`size-2.5 rounded-[2px] ${level}`} />
-          ))}
-          More
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+            Less
+            {LEVELS.map((level) => (
+              <span key={level} className={`size-2.5 rounded-[2px] ${level}`} />
+            ))}
+            More
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-[10px] text-muted">
+            <span className="inline-flex items-center gap-1">
+              <CalendarDays className="size-3 text-primary" aria-hidden />
+              {formatNumber(activeDays)} active days
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Flame className="size-3 text-gold" aria-hidden />
+              best {formatNumber(bestDay.count)}/day
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Sparkles className="size-3 text-secondary" aria-hidden />
+              {formatNumber(calendar.totalContributions)} total
+            </span>
+          </div>
         </div>
       </CardContent>
     </Card>

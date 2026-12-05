@@ -41,20 +41,24 @@ export function Logo({
       href={href}
       aria-label="Commitopia home"
       className={cn(
-        "group inline-flex items-center gap-2.5 rounded-md outline-offset-4",
+        "group inline-flex items-center gap-2.5 rounded-lg outline-offset-4",
         className,
       )}
     >
-      <span className="grid size-9 place-items-center rounded-md border border-border/80 bg-elevated/80 transition-colors group-hover:border-primary/45">
-        <LogoMark />
+      <span className="relative grid size-10 place-items-center rounded-xl border border-border/85 bg-[linear-gradient(180deg,#26382d,#19231d)] shadow-[inset_0_1px_0_rgba(241,245,238,0.07),0_8px_20px_-12px_rgba(0,0,0,0.8)] transition-colors group-hover:border-primary/50">
+        <span
+          aria-hidden
+          className="absolute inset-0 rounded-xl bg-primary/15 opacity-0 blur-md transition-opacity duration-300 group-hover:opacity-100"
+        />
+        <LogoMark className="relative size-7" />
       </span>
       {showWordmark ? (
         <span className="flex flex-col leading-none">
           <span className="font-pixel text-[13px] tracking-[0.16em] text-foreground">
             COMMITOPIA
           </span>
-          <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.24em] text-muted">
-            Build your world
+          <span className="mt-1.5 hidden text-[9px] font-medium uppercase tracking-[0.22em] text-muted sm:block">
+            Your code builds your world
           </span>
         </span>
       ) : null}

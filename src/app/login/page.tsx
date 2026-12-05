@@ -1,11 +1,14 @@
-import { Lock, TriangleAlert } from "lucide-react";
+import { Lock, ShieldCheck, TriangleAlert } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Spotlight } from "@/components/aceternity/spotlight";
 import { LoginPanel } from "@/components/auth/login-panel";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getConfigStatus } from "@/lib/server-env";
@@ -38,44 +41,96 @@ export default async function LoginPage({
   return (
     <>
       <SiteHeader />
-      <main id="main-content" className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="mx-auto grid max-w-4xl items-center gap-8 md:grid-cols-2">
+      <main id="main-content" className="relative overflow-hidden">
+        <Spotlight className="-top-40 left-1/2 -translate-x-1/2" translateY={-520} duration={9} />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 city-grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_50%_0%,black,transparent_70%)]"
+        />
+
+        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           <div>
-            <p className="font-pixel text-[10px] uppercase tracking-[0.2em] text-primary">
-              Connect GitHub
-            </p>
-            <h1 className="mt-3 font-pixel text-2xl leading-tight sm:text-3xl">
-              Claim your city
+            <Badge variant="primary" className="mb-5">
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+              Step 1 of 2 · Connect GitHub
+            </Badge>
+            <h1 className="text-4xl font-medium leading-[0.98] tracking-[-0.04em] sm:text-5xl">
+              Claim your <span className="text-gradient">city.</span>
             </h1>
-            <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base">
-              Sign in with GitHub to load your contribution calendar and generate a
-              pixel art city that is uniquely yours. No repositories, no code, no noise.
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted">
+              Sign in with GitHub to load your contribution calendar and generate a pixel
+              art city that is uniquely yours. No repositories, no code, no noise.
             </p>
-            <ul className="mt-6 space-y-3 text-sm text-muted">
-              <li className="flex gap-2.5">
-                <Lock className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                Only your public profile and contribution calendar are used.
+
+            <ul className="mt-8 space-y-3">
+              <li className="flex items-start gap-3 rounded-xl border border-border/70 bg-surface/40 p-3.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
+                  <Lock className="size-4" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-[13px] font-medium text-foreground">Minimal permissions</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                    Only your public profile and contribution calendar are used.
+                  </p>
+                </div>
               </li>
-              <li className="flex gap-2.5">
-                <GithubIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                Your GitHub access token never reaches the browser.
+              <li className="flex items-start gap-3 rounded-xl border border-border/70 bg-surface/40 p-3.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
+                  <GithubIcon className="size-4" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-[13px] font-medium text-foreground">Tokens stay server-side</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                    Your GitHub access token never reaches the browser or the game.
+                  </p>
+                </div>
               </li>
-              <li className="flex gap-2.5">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
-                You can make your city private at any time.
+              <li className="flex items-start gap-3 rounded-xl border border-border/70 bg-surface/40 p-3.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-gold/25 bg-gold/10 text-gold">
+                  <ShieldCheck className="size-4" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-[13px] font-medium text-foreground">Private by default</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                    You choose whether your city is public. It can be made private anytime.
+                  </p>
+                </div>
               </li>
             </ul>
+
+            <div className="relative mt-8 hidden overflow-hidden rounded-xl border border-border/70 bg-surface/40 p-1.5 sm:block">
+              <Image
+                src="/assets/previews/hero-city.png"
+                alt="Preview of a Commitopia pixel art city"
+                width={900}
+                height={600}
+                sizes="(min-width: 1024px) 480px, 100vw"
+                className="h-32 w-full rounded-lg object-cover object-center opacity-80"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-1.5 rounded-lg bg-[linear-gradient(90deg,rgba(16,23,19,0.65),transparent_45%)]"
+              />
+              <p className="absolute bottom-4 left-4 font-pixel text-[9px] uppercase tracking-[0.16em] text-secondary">
+                Your skyline starts here
+              </p>
+            </div>
           </div>
 
-          <Card className="bg-surface/85">
-            <CardContent className="p-6">
-              <div className="mb-5">
-                <h2 className="text-base font-semibold text-foreground">Sign in to Commitopia</h2>
-                <p className="mt-1 text-sm text-muted">
-                  {config.authReady
-                    ? "You will be redirected to GitHub to authorize read-only access."
-                    : "GitHub authentication is not configured on this deployment yet."}
-                </p>
+          <Card className="surface-panel border-border/70 bg-surface/70">
+            <CardContent className="p-6 sm:p-7">
+              <div className="mb-5 flex items-start gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-border/80 bg-elevated text-foreground">
+                  <GithubIcon className="size-5" aria-hidden />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-foreground">Sign in to Commitopia</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">
+                    {config.authReady
+                      ? "You will be redirected to GitHub to authorize read-only access."
+                      : "GitHub authentication is not configured on this deployment yet."}
+                  </p>
+                </div>
               </div>
 
               {config.authReady ? (
@@ -83,7 +138,7 @@ export default async function LoginPage({
                   {oauthError ? (
                     <p
                       role="alert"
-                      className="mb-4 rounded-md border border-danger/35 bg-danger/10 px-3 py-2 text-xs text-danger"
+                      className="mb-4 rounded-lg border border-danger/35 bg-danger/10 px-3 py-2 text-xs text-danger"
                     >
                       GitHub sign in did not complete. Please try again.
                     </p>
@@ -92,7 +147,8 @@ export default async function LoginPage({
                 </>
               ) : (
                 <div className="space-y-4">
-                  <div className="rounded-md border border-gold/35 bg-gold/10 px-3 py-2.5 text-xs leading-relaxed text-gold">
+                  <div className="flex items-start gap-2 rounded-lg border border-gold/35 bg-gold/10 px-3 py-2.5 text-xs leading-relaxed text-gold">
+                    <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                     This build is missing GitHub and database configuration. Add the
                     environment variables from the setup guide to enable sign in.
                   </div>

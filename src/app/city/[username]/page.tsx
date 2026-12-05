@@ -1,10 +1,11 @@
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Sparkles } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import type { Metadata } from "next";
+import { Spotlight } from "@/components/aceternity/spotlight";
 import { AchievementCount, AchievementGrid } from "@/components/city/achievement-grid";
 import { CityGame } from "@/components/city/CityGame";
 import { ContributionSummary } from "@/components/city/contribution-summary";
@@ -73,16 +74,24 @@ export default async function PublicCityPage({ params }: PageProps) {
     return (
       <>
         <SiteHeader />
-        <main id="main-content" className="mx-auto w-full max-w-3xl px-4 py-20 text-center sm:px-6">
-          <Badge variant="gold" className="mb-4">
+        <main
+          id="main-content"
+          className="mx-auto flex min-h-[60vh] w-full max-w-3xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6"
+        >
+          <span className="grid size-14 place-items-center rounded-2xl border border-gold/30 bg-gold/10 text-gold">
+            <Sparkles className="size-6" aria-hidden />
+          </span>
+          <Badge variant="gold" className="mt-5">
             Syncing
           </Badge>
-          <h1 className="font-pixel text-2xl">This city is still being built</h1>
+          <h1 className="mt-3 text-3xl font-medium tracking-tight">
+            This city is still being built
+          </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
             The public profile exists, but no contribution data has been synced yet. Ask
             the owner to open their dashboard once, then check back.
           </p>
-          <Button asChild className="mt-6" variant="secondary">
+          <Button asChild className="mt-7" variant="secondary">
             <Link href="/">Back home</Link>
           </Button>
         </main>
@@ -96,82 +105,131 @@ export default async function PublicCityPage({ params }: PageProps) {
   return (
     <>
       <SiteHeader />
-      <main id="main-content" className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-5 border-b border-border/70 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-start gap-4">
-            <Avatar avatarUrl={data.avatarUrl} username={data.username} />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-pixel text-2xl leading-tight sm:text-3xl">{data.cityName}</h1>
-                <Badge variant="primary">Level {data.level}</Badge>
+      <main id="main-content" className="relative w-full">
+        <div className="relative overflow-hidden border-b border-border/60">
+          <Spotlight className="-top-40 left-1/3 -translate-x-1/2" translateY={-520} duration={9} />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 city-grid-bg opacity-25 [mask-image:radial-gradient(ellipse_at_30%_0%,black,transparent_70%)]"
+          />
+
+          <div className="relative mx-auto w-full max-w-7xl px-4 pb-8 pt-8 sm:px-6 sm:pb-10 sm:pt-10">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-foreground"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden />
+              Explore Commitopia
+            </Link>
+
+            <div className="mt-5 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex items-start gap-4">
+                <Avatar avatarUrl={data.avatarUrl} username={data.username} />
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-3xl font-medium leading-[1.05] tracking-[-0.03em] sm:text-4xl">
+                      {data.cityName}
+                    </h1>
+                    <Badge variant="primary">Level {data.level}</Badge>
+                  </div>
+                  <p className="mt-2 text-sm text-muted">
+                    Built by{" "}
+                    <span className="font-semibold text-foreground">{data.displayName}</span> ·{" "}
+                    <span className="font-mono text-xs">@{data.username}</span>
+                  </p>
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="size-3 text-gold" aria-hidden />
+                      {formatNumber(data.totalContributions)} contributions
+                    </span>
+                    <span className="size-1 rounded-full bg-border" aria-hidden />
+                    <span>{formatNumber(data.totalXP)} XP</span>
+                    <span className="size-1 rounded-full bg-border" aria-hidden />
+                    <span>{formatNumber(data.stats.activeDays)} active days</span>
+                  </p>
+                </div>
               </div>
-              <p className="mt-2 text-sm text-muted">
-                Built by{" "}
-                <span className="font-semibold text-foreground">{data.displayName}</span> ·{" "}
-                <span className="font-mono text-xs">@{data.username}</span>
-              </p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                <Sparkles className="size-3 text-gold" aria-hidden />
-                {formatNumber(data.totalContributions)} contributions · {formatNumber(data.totalXP)} XP
-              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <a
+                    href={`https://github.com/${encodeURIComponent(data.username)}`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    <GithubIcon aria-hidden />
+                    GitHub profile
+                  </a>
+                </Button>
+                <ShareProfileButton username={data.username} />
+              </div>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <a
-                href={`https://github.com/${encodeURIComponent(data.username)}`}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                <GithubIcon aria-hidden />
-                GitHub profile
-              </a>
-            </Button>
-            <ShareProfileButton username={data.username} />
-          </div>
         </div>
 
-        <section className="mt-5" aria-label={`${data.username}'s city`}>
-          <CityGame
-            calendar={data.calendar}
-            username={data.username}
-            cityName={data.cityName}
-            readOnly
-            stats={data.stats}
-          />
-        </section>
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+          <section aria-label={`${data.username}'s city`}>
+            <CityGame
+              calendar={data.calendar}
+              username={data.username}
+              cityName={data.cityName}
+              readOnly
+              stats={data.stats}
+            />
+          </section>
 
-        <section className="mt-5" aria-label="Player statistics">
-          <StatsGrid stats={data.stats} />
-        </section>
+          <section className="mt-4" aria-label="Player statistics">
+            <StatsGrid stats={data.stats} />
+          </section>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="space-y-4">
-            <LevelProgressCard stats={data.stats} />
-            <ContributionSummary calendar={data.calendar} />
+          <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="space-y-4">
+              <LevelProgressCard stats={data.stats} />
+              <ContributionSummary calendar={data.calendar} />
+            </div>
+            <Card className="bg-surface/60">
+              <CardContent className="p-5 sm:p-6">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+                      Achievements
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Milestones from {data.username}&apos;s city history.
+                    </p>
+                  </div>
+                  <AchievementCount achievements={data.achievements} />
+                </div>
+                <AchievementGrid achievements={data.achievements} />
+              </CardContent>
+            </Card>
           </div>
-          <Card className="bg-surface/60">
-            <CardContent className="p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-foreground">Achievements</h2>
-                <AchievementCount achievements={data.achievements} />
+
+          <div className="relative mt-8 overflow-hidden rounded-2xl border border-primary/20 bg-[linear-gradient(180deg,rgba(34,49,40,0.7),rgba(16,23,19,0.9))] px-5 py-6 sm:px-7">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 city-grid-bg opacity-20 [mask-image:radial-gradient(ellipse_at_80%_50%,black,transparent_75%)]"
+            />
+            <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="font-pixel text-[10px] uppercase tracking-[0.16em] text-primary">
+                  Your turn
+                </p>
+                <p className="mt-1.5 text-lg font-medium tracking-tight text-foreground">
+                  Want a city of your own?
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Connect GitHub and build a world from your contribution year.
+                </p>
               </div>
-              <AchievementGrid achievements={data.achievements} />
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border border-border/70 bg-surface/50 px-5 py-5 sm:flex-row">
-          <div>
-            <p className="font-pixel text-sm text-foreground">Want a city of your own?</p>
-            <p className="mt-1 text-xs text-muted">
-              Connect GitHub and build a world from your contribution year.
-            </p>
+              <Button asChild>
+                <Link href="/login">
+                  Connect GitHub
+                  <ArrowUpRight aria-hidden />
+                </Link>
+              </Button>
+            </div>
           </div>
-          <Button asChild>
-            <Link href="/login">Connect GitHub</Link>
-          </Button>
         </div>
       </main>
       <SiteFooter />
@@ -182,20 +240,26 @@ export default async function PublicCityPage({ params }: PageProps) {
 function Avatar({ avatarUrl, username }: { avatarUrl: string | null; username: string }) {
   if (!avatarUrl) {
     return (
-      <span className="grid size-14 shrink-0 place-items-center rounded-xl border border-border bg-elevated font-pixel text-lg text-primary">
+      <span className="grid size-16 shrink-0 place-items-center rounded-2xl border border-border/80 bg-elevated font-pixel text-xl text-primary shadow-[inset_0_1px_0_rgba(241,245,238,0.06)]">
         {username.slice(0, 1).toUpperCase()}
       </span>
     );
   }
 
   return (
-    <Image
-      src={avatarUrl}
-      alt={`${username}'s avatar`}
-      width={56}
-      height={56}
-      className="size-14 shrink-0 rounded-xl border border-border bg-elevated object-cover"
-    />
+    <span className="relative shrink-0 rounded-2xl border border-border/80 bg-elevated p-1">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -inset-1 rounded-[1.15rem] bg-primary/10 blur-md"
+      />
+      <Image
+        src={avatarUrl}
+        alt={`${username}'s avatar`}
+        width={64}
+        height={64}
+        className="relative size-14 rounded-xl object-cover"
+      />
+    </span>
   );
 }
 
@@ -203,11 +267,14 @@ function Unavailable({ username }: { username: string }) {
   return (
     <>
       <SiteHeader />
-      <main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-20 text-center sm:px-6">
+      <main
+        id="main-content"
+        className="mx-auto flex min-h-[60vh] w-full max-w-2xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6"
+      >
         <Badge variant="gold" className="mb-4">
           Not configured
         </Badge>
-        <h1 className="font-pixel text-2xl">City profiles need a database</h1>
+        <h1 className="text-3xl font-medium tracking-tight">City profiles need a database</h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
           This deployment cannot load {"@"}
           {username} yet. Add a PostgreSQL database and GitHub OAuth credentials to
@@ -221,12 +288,6 @@ function Unavailable({ username }: { username: string }) {
             <Link href="/setup">Setup guide</Link>
           </Button>
         </div>
-        <Button asChild variant="ghost" className="mt-6">
-          <Link href="/">
-            <ArrowLeft aria-hidden />
-            Back home
-          </Link>
-        </Button>
       </main>
       <SiteFooter />
     </>

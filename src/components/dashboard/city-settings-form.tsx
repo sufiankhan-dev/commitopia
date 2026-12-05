@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -60,8 +61,14 @@ export function CitySettingsForm({
   return (
     <div className="space-y-4">
       <div>
-        <label htmlFor="city-name" className="mb-1.5 block text-xs font-medium text-muted">
+        <label
+          htmlFor="city-name"
+          className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-muted"
+        >
           City name
+          <span className="font-normal normal-case tracking-normal text-muted/60">
+            {name.length}/40
+          </span>
         </label>
         <Input
           id="city-name"
@@ -70,64 +77,92 @@ export function CitySettingsForm({
           onChange={(event) => setName(event.target.value)}
           placeholder="My City"
         />
-        <p className="mt-1 text-[10px] text-muted/70">Shown on your dashboard and public profile.</p>
+        <p className="mt-1.5 text-[11px] text-muted/70">
+          Shown on your dashboard and public profile.
+        </p>
       </div>
 
-      <div className="flex items-start justify-between gap-3 rounded-lg border border-border/80 bg-background/40 p-3">
-        <div className="flex gap-2.5">
-          {isPublic ? (
-            <Eye className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          ) : (
-            <EyeOff className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-          )}
-          <div>
-            <p className="text-sm font-medium text-foreground">
-              {isPublic ? "Public city" : "Private city"}
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              {isPublic
-                ? `Anyone with the link can explore a read-only version at /city/${username}.`
-                : "Only you can open your city. The public route returns not found."}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isPublic}
-          aria-label="Make city public"
-          onClick={() => setIsPublic((value) => !value)}
-          className={cn(
-            "relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors",
-            isPublic ? "border-primary/50 bg-primary/80" : "border-border bg-elevated",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 size-4.5 rounded-full bg-foreground shadow transition-transform",
-              isPublic ? "translate-x-5.5" : "translate-x-0.5",
-            )}
-            aria-hidden
-          />
-        </button>
-      </div>
-
-      {isPublic ? (
-        <div className="rounded-md border border-border/70 bg-background/40 px-3 py-2">
-          <p className="text-[10px] uppercase tracking-wider text-muted">Public URL</p>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-secondary">{publicUrl}</p>
-        </div>
-      ) : null}
-
-      <Button
-        onClick={() => void save()}
-        disabled={!dirty || saving}
-        size="sm"
-        className="w-full"
+      <div
+        className={cn(
+          "rounded-xl border p-3.5 transition-colors",
+          isPublic ? "border-primary/25 bg-primary/[0.05]" : "border-border/80 bg-background/40",
+        )}
       >
-        {saving ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-        {saving ? "Saving…" : "Save changes"}
-      </Button>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex gap-2.5">
+            <span
+              className={cn(
+                "mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border",
+                isPublic
+                  ? "border-primary/30 bg-primary/10 text-primary"
+                  : "border-border/80 bg-elevated text-muted",
+              )}
+            >
+              {isPublic ? (
+                <Eye className="size-3.5" aria-hidden />
+              ) : (
+                <EyeOff className="size-3.5" aria-hidden />
+              )}
+            </span>
+            <div>
+              <p className="text-[13px] font-medium text-foreground">
+                {isPublic ? "Public city" : "Private city"}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                {isPublic
+                  ? `Anyone with the link can explore a read-only version at /city/${username}.`
+                  : "Only you can open your city. The public route returns not found."}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isPublic}
+            aria-label="Make city public"
+            onClick={() => setIsPublic((value) => !value)}
+            className={cn(
+              "relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors",
+              isPublic ? "border-primary/50 bg-primary/80" : "border-border bg-elevated",
+            )}
+          >
+            <span
+              className={cn(
+                "absolute top-0.5 size-4.5 rounded-full bg-foreground shadow transition-transform",
+                isPublic ? "translate-x-5.5" : "translate-x-0.5",
+              )}
+              aria-hidden
+            />
+          </button>
+        </div>
+
+        {isPublic ? (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-border/70 bg-background/50 px-3 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] uppercase tracking-[0.14em] text-muted">Public URL</p>
+              <p className="mt-0.5 truncate font-mono text-[11px] text-secondary">{publicUrl}</p>
+            </div>
+            <CopyButton value={publicUrl} label="Copy" size="sm" variant="ghost" />
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button
+          onClick={() => void save()}
+          disabled={!dirty || saving}
+          size="sm"
+          className="flex-1"
+        >
+          {saving ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+          {saving ? "Saving…" : "Save changes"}
+        </Button>
+        {dirty ? (
+          <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-gold">
+            Unsaved
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }
