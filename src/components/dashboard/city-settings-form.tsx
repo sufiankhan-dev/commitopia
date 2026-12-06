@@ -128,8 +128,8 @@ export function CitySettingsForm({
           >
             <span
               className={cn(
-                "absolute top-0.5 size-4.5 rounded-full bg-foreground shadow transition-transform",
-                isPublic ? "translate-x-5.5" : "translate-x-0.5",
+                "absolute left-0.5 top-0.5 size-4.5 rounded-full bg-foreground shadow transition-transform",
+                isPublic ? "translate-x-5" : "translate-x-0",
               )}
               aria-hidden
             />
