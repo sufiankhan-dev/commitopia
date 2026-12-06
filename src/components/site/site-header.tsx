@@ -20,7 +20,7 @@ const mobileLinks = [
   { href: GITHUB_REPOSITORY_URL, label: "Open source", icon: Code2, external: true },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/82 backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -60,12 +60,21 @@ export function SiteHeader() {
           >
             <GithubIcon className="size-4" aria-hidden />
           </a>
-          <Button asChild size="sm">
-            <Link href="/login">
-              <GithubIcon aria-hidden />
-              Connect GitHub
-            </Link>
-          </Button>
+          {signedIn ? (
+            <Button asChild size="sm">
+              <Link href="/dashboard">
+                <LayoutGrid aria-hidden />
+                Open dashboard
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild size="sm">
+              <Link href="/login">
+                <GithubIcon aria-hidden />
+                Connect GitHub
+              </Link>
+            </Button>
+          )}
 
           <details className="group relative lg:hidden">
             <summary

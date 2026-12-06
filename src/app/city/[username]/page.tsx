@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getPublicCity } from "@/lib/city/service";
 import { isDatabaseConfigured } from "@/lib/db";
+import { getCurrentSession } from "@/lib/session";
 import { formatNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -70,10 +71,13 @@ export default async function PublicCityPage({ params }: PageProps) {
 
   if (result.status === "not_found") notFound();
 
+  const session = await getCurrentSession();
+  const signedIn = Boolean(session);
+
   if (result.status === "pending") {
     return (
       <>
-        <SiteHeader />
+        <SiteHeader signedIn={signedIn} />
         <main
           id="main-content"
           className="mx-auto flex min-h-[60vh] w-full max-w-3xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6"
@@ -104,7 +108,7 @@ export default async function PublicCityPage({ params }: PageProps) {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader signedIn={signedIn} />
       <main id="main-content" className="relative w-full">
         <div className="relative overflow-hidden border-b border-border/60">
           <Spotlight className="-top-40 left-1/3 -translate-x-1/2" translateY={-520} duration={9} />
@@ -216,15 +220,17 @@ export default async function PublicCityPage({ params }: PageProps) {
                   Your turn
                 </p>
                 <p className="mt-1.5 text-lg font-medium tracking-tight text-foreground">
-                  Want a city of your own?
+                  {signedIn ? "Your city is waiting" : "Want a city of your own?"}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Connect GitHub and build a world from your contribution year.
+                  {signedIn
+                    ? "Head back to your dashboard to keep growing your skyline."
+                    : "Connect GitHub and build a world from your contribution year."}
                 </p>
               </div>
               <Button asChild>
-                <Link href="/login">
-                  Connect GitHub
+                <Link href={signedIn ? "/dashboard" : "/login"}>
+                  {signedIn ? "Open dashboard" : "Connect GitHub"}
                   <ArrowUpRight aria-hidden />
                 </Link>
               </Button>

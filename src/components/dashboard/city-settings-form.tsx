@@ -119,7 +119,7 @@ export function CitySettingsForm({
             type="button"
             role="switch"
             aria-checked={isPublic}
-            aria-label="Make city public"
+            aria-label={isPublic ? "Make city private" : "Make city public"}
             onClick={() => setIsPublic((value) => !value)}
             className={cn(
               "relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors",

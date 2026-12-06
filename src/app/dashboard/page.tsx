@@ -31,6 +31,7 @@ export default async function DashboardPage() {
 
   const data = result.data;
   const firstName = data.displayName.split(" ")[0] ?? data.displayName;
+  const plotCount = data.calendar.weeks.reduce((total, week) => total + week.days.length, 0);
 
   return (
     <div>
@@ -102,7 +103,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <span className="font-pixel text-[9px] uppercase tracking-[0.16em] text-muted">
-            {data.calendar.weeks.length} weeks · 371 plots
+            {data.calendar.weeks.length} weeks · {plotCount} plots
           </span>
         </div>
         <CityGame
