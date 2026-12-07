@@ -3,6 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { contributionCache } from "@/lib/db/schema";
+import { reconcileFutureDays } from "@/lib/contributions/normalize";
 import { GitHubIntegrationError, asGitHubError } from "@/lib/github/errors";
 import { fetchGitHubContributions } from "@/lib/github/client";
 import { GitHubTokenError, getGitHubAccessToken } from "@/lib/github/token";
@@ -39,7 +40,7 @@ export async function getContributionData(
 
   if (cached && now.getTime() - new Date(cached.fetchedAt).getTime() < CACHE_TTL_MS) {
     return {
-      calendar: cached.calendar,
+      calendar: reconcileFutureDays(cached.calendar, now),
       viewer: {
         login: cached.githubLogin,
         name: cached.githubName,
@@ -95,7 +96,7 @@ export async function getContributionData(
           ? "Your GitHub authorization needs to be refreshed. Showing your last synced city."
           : `${asGitHubError(error).userMessage} Showing your last synced city.`;
       return {
-        calendar: cached.calendar,
+        calendar: reconcileFutureDays(cached.calendar, now),
         viewer: {
           login: cached.githubLogin,
           name: cached.githubName,
@@ -126,7 +127,7 @@ export async function getCachedContributionData(
     .limit(1);
   if (!cached) return null;
   return {
-    calendar: cached.calendar,
+    calendar: reconcileFutureDays(cached.calendar),
     viewer: {
       login: cached.githubLogin,
       name: cached.githubName,

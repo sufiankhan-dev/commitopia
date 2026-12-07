@@ -6,7 +6,15 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
-export function LoginPanel({ callbackUrl }: { callbackUrl: string }) {
+export function LoginPanel({
+  callbackUrl,
+  errorCallbackUrl = "/login?error=github",
+  reauth = false,
+}: {
+  callbackUrl: string;
+  errorCallbackUrl?: string;
+  reauth?: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +25,7 @@ export function LoginPanel({ callbackUrl }: { callbackUrl: string }) {
       const result = await authClient.signIn.social({
         provider: "github",
         callbackURL: callbackUrl,
-        errorCallbackURL: "/login?error=github",
+        errorCallbackURL: errorCallbackUrl,
       });
       if (result.error) {
         setError(result.error.message ?? "GitHub sign in could not be started.");
@@ -43,7 +51,7 @@ export function LoginPanel({ callbackUrl }: { callbackUrl: string }) {
         ) : (
           <GithubIcon aria-hidden />
         )}
-        {pending ? "Opening GitHub…" : "Continue with GitHub"}
+        {pending ? "Opening GitHub…" : reauth ? "Reconnect GitHub" : "Continue with GitHub"}
       </Button>
       {error ? (
         <p role="alert" className="rounded-md border border-danger/35 bg-danger/10 px-3 py-2 text-xs text-danger">

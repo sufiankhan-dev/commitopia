@@ -14,6 +14,21 @@ export function flattenCalendarDays(calendar: {
 }
 
 /**
+ * Days that may award XP or count towards a streak: past or present, never
+ * future. Checking the date as well as the flag keeps stats correct even if a
+ * calendar was cached before its future days became past.
+ */
+export function eligibleDays(
+  calendar: { weeks: { days: ContributionDay[] }[] },
+  now: Date = new Date(),
+): ContributionDay[] {
+  const todayKey = toDateKey(now);
+  return flattenCalendarDays(calendar).filter(
+    (day) => !day.isFuture && day.date <= todayKey,
+  );
+}
+
+/**
  * Consecutive active days ending today (or yesterday when today is still
  * empty). Future days are always ignored.
  */

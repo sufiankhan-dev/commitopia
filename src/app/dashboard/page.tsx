@@ -90,7 +90,10 @@ export default async function DashboardPage() {
 
       {data.warning ? (
         <div className="mt-4">
-          <DataWarning message={data.warning} />
+          <DataWarning
+            message={data.warning}
+            reconnectHref="/login?reauth=1&next=/dashboard"
+          />
         </div>
       ) : null}
 
@@ -119,7 +122,7 @@ export default async function DashboardPage() {
       </section>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card className="bg-surface/60">
             <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
               <div>
@@ -140,7 +143,7 @@ export default async function DashboardPage() {
           <ContributionSummary calendar={data.calendar} weeks={26} />
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <LevelProgressCard stats={data.stats} />
           <XpBreakdownCard calendar={data.calendar} />
 

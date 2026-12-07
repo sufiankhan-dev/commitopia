@@ -34,7 +34,7 @@ export function DashboardError({ title, message, code }: DashboardErrorProps) {
           {code === "GITHUB" ? (
             <>
               <Button asChild>
-                <Link href="/login?next=/dashboard">
+                <Link href="/login?reauth=1&next=/dashboard">
                   <GithubIcon aria-hidden />
                   Reconnect GitHub
                 </Link>
@@ -79,11 +79,27 @@ export function DashboardError({ title, message, code }: DashboardErrorProps) {
   );
 }
 
-export function DataWarning({ message }: { message: string }) {
+export function DataWarning({
+  message,
+  reconnectHref,
+}: {
+  message: string;
+  reconnectHref?: string;
+}) {
   return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-gold/30 bg-gold/[0.07] px-3.5 py-2.5">
-      <CircleAlert className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
-      <p className="text-xs leading-relaxed text-gold/90">{message}</p>
+    <div className="flex flex-col gap-2 rounded-xl border border-gold/30 bg-gold/[0.07] px-3.5 py-2.5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex items-start gap-2.5">
+        <CircleAlert className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
+        <p className="text-xs leading-relaxed text-gold/90">{message}</p>
+      </div>
+      {reconnectHref ? (
+        <Button asChild size="sm" variant="secondary" className="shrink-0">
+          <Link href={reconnectHref}>
+            <GithubIcon aria-hidden />
+            Reconnect GitHub
+          </Link>
+        </Button>
+      ) : null}
     </div>
   );
 }

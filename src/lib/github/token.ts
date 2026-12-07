@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getAuth } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { account } from "@/lib/db/schema";
+import { readServerEnv } from "@/lib/server-env";
 
 export class GitHubTokenError extends Error {
   readonly code: "NO_ACCOUNT" | "TOKEN_REFRESH_FAILED" | "SESSION_INVALID";
@@ -35,9 +36,16 @@ export async function getGitHubAccessToken(userId: string, headers: Headers): Pr
   }
 
   try {
+    // Better Auth treats token endpoints as state-changing requests and applies
+    // its CSRF origin check. Page navigations do not send an Origin header, so
+    // derive one from the configured app URL before calling the endpoint. The
+    // call is entirely server-side; no cookie or token reaches the browser.
+    const tokenHeaders = new Headers(headers);
+    tokenHeaders.set("origin", readServerEnv().appUrl);
+
     const token = await getAuth().api.getAccessToken({
       body: { accountId: record.id },
-      headers,
+      headers: tokenHeaders,
     });
     if (!token.accessToken) {
       throw new GitHubTokenError(

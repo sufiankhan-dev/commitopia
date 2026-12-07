@@ -1,11 +1,11 @@
 import type { ContributionCalendar } from "@/types/contributions";
 import type { ProgressionSnapshot } from "@/types/city";
 import { getLevelProgress } from "./levels";
-import { calculateStreaks, flattenCalendarDays } from "./streaks";
+import { calculateStreaks, eligibleDays } from "./streaks";
 import { calculateXp } from "./xp";
 
 export function calculateProgression(calendar: ContributionCalendar): ProgressionSnapshot {
-  const days = flattenCalendarDays(calendar).filter((day) => !day.isFuture);
+  const days = eligibleDays(calendar);
   const streaks = calculateStreaks(days);
   const xp = calculateXp(calendar, streaks);
   const level = getLevelProgress(xp.totalXP);
@@ -27,7 +27,7 @@ export function calculateProgression(calendar: ContributionCalendar): Progressio
 }
 
 export function xpBreakdown(calendar: ContributionCalendar) {
-  const days = flattenCalendarDays(calendar).filter((day) => !day.isFuture);
+  const days = eligibleDays(calendar);
   const streaks = calculateStreaks(days);
   return calculateXp(calendar, streaks);
 }

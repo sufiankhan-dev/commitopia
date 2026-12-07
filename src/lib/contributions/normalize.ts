@@ -1,4 +1,4 @@
-import { addDaysToKey, daysBetween, eachDateKey, weekdayOfKey } from "@/lib/dates";
+import { addDaysToKey, daysBetween, eachDateKey, toDateKey, weekdayOfKey } from "@/lib/dates";
 import type { ContributionCalendar, ContributionDay } from "@/types/contributions";
 
 /** A single GitHub contribution day before normalization. */
@@ -101,6 +101,42 @@ export function normalizeContributionCalendar(
     fetchedAt: new Date().toISOString(),
     reportedTotalContributions: raw.totalContributions,
   };
+}
+
+/**
+ * A cached calendar keeps the `isFuture` flags it was created with. Once those
+ * dates become past, the flags are stale: days would stay excluded from XP and
+ * streaks, and the city would keep rendering them as empty future plots.
+ *
+ * Recompute the flags against the current UTC date whenever cached data is
+ * read. Contribution counts are deliberately left untouched; they still
+ * represent the last successful GitHub sync.
+ */
+export function reconcileFutureDays(
+  calendar: ContributionCalendar,
+  now: Date = new Date(),
+): ContributionCalendar {
+  const todayKey = toDateKey(now);
+  let changed = false;
+
+  const weeks: ContributionCalendar["weeks"] = calendar.weeks.map((week) => ({
+    days: week.days.map((day) => {
+      const shouldBeFuture = day.date > todayKey;
+      if (Boolean(day.isFuture) === shouldBeFuture) return day;
+
+      changed = true;
+      if (shouldBeFuture) {
+        return { ...day, isFuture: true };
+      }
+      return {
+        date: day.date,
+        contributionCount: day.contributionCount,
+        weekday: day.weekday,
+      };
+    }),
+  }));
+
+  return changed ? { ...calendar, weeks } : calendar;
 }
 
 function alignRange(range: ContributionRange): ContributionRange {

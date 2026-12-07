@@ -15,7 +15,10 @@ const stats = [
 
 export function ExampleSection() {
   return (
-    <section id="example" className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+    <section
+      id="example"
+      className="relative mx-auto w-full max-w-7xl overflow-x-clip px-4 py-20 sm:px-6 sm:py-28"
+    >
       <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
         <div className="relative order-2 lg:order-1">
           <div

@@ -1,7 +1,7 @@
 import { XP_RULES } from "@/game/data/buildingRules";
 import type { XpBreakdown } from "@/types/city";
 import type { ContributionDay } from "@/types/contributions";
-import { flattenCalendarDays, type StreakSummary } from "./streaks";
+import { eligibleDays, type StreakSummary } from "./streaks";
 
 /**
  * XP is always *derived* from the calendar. Storing a running total that gets
@@ -12,7 +12,7 @@ export function calculateXp(
   calendar: { weeks: { days: ContributionDay[] }[] },
   streaks: StreakSummary,
 ): XpBreakdown {
-  const days = flattenCalendarDays(calendar).filter((day) => !day.isFuture);
+  const days = eligibleDays(calendar);
   const contributions = days.reduce((sum, day) => sum + day.contributionCount, 0);
   const activeDays = days.filter((day) => day.contributionCount > 0).length;
 

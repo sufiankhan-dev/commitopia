@@ -2,6 +2,7 @@ import "server-only";
 
 import { desc, eq } from "drizzle-orm";
 import { achievementViews, evaluateAchievements } from "@/lib/achievements/evaluate";
+import { reconcileFutureDays } from "@/lib/contributions/normalize";
 import { getContributionData, type ContributionData } from "@/lib/contributions/service";
 import { getDb } from "@/lib/db";
 import {
@@ -224,8 +225,10 @@ export async function getPublicCity(usernameInput: string): Promise<PublicCityRe
     .orderBy(desc(achievement.unlockedAt));
 
   // Prefer live derivation from the cached calendar so public stats can never
-  // drift from the city that is rendered.
-  const stats = calculateProgression(cacheRow.calendar);
+  // drift from the city that is rendered. Future-day flags are rebuilt for the
+  // current date because the cache may have been written days ago.
+  const calendar = reconcileFutureDays(cacheRow.calendar);
+  const stats = calculateProgression(calendar);
 
   const unlockedAtByKey = new Map(
     achievementRows.map((entry) => [entry.achievementKey, entry.unlockedAt.toISOString()]),
@@ -244,7 +247,7 @@ export async function getPublicCity(usernameInput: string): Promise<PublicCityRe
       longestStreak: stats.longestStreak,
       activeDays: stats.activeDays,
       cityName: row.cityName,
-      calendar: cacheRow.calendar,
+      calendar,
       achievements: achievementViews(stats, unlockedAtByKey),
       stats,
     },

@@ -80,7 +80,10 @@ export default async function DashboardCityPage() {
 
       {data.warning ? (
         <div className="mb-4">
-          <DataWarning message={data.warning} />
+          <DataWarning
+            message={data.warning}
+            reconnectHref="/login?reauth=1&next=/dashboard/city"
+          />
         </div>
       ) : null}
 

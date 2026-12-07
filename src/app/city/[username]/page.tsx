@@ -187,11 +187,11 @@ export default async function PublicCityPage({ params }: PageProps) {
           </section>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <LevelProgressCard stats={data.stats} />
               <ContributionSummary calendar={data.calendar} />
             </div>
-            <Card className="bg-surface/60">
+            <Card className="min-w-0 bg-surface/60">
               <CardContent className="p-5 sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>

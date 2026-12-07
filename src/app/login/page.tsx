@@ -28,15 +28,19 @@ function safeCallbackUrl(value: string | undefined): string {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; reauth?: string }>;
 }) {
-  const config = getConfigStatus();
-  const session = config.authReady ? await getCurrentSession() : null;
-  if (session) redirect("/dashboard");
-
   const params = await searchParams;
   const callbackUrl = safeCallbackUrl(params.next);
   const oauthError = params.error === "github";
+  const reauth = params.reauth === "1";
+
+  const config = getConfigStatus();
+  const session = config.authReady ? await getCurrentSession() : null;
+  // Signed-in players normally go straight to the dashboard, but an explicit
+  // reauthentication request must be allowed through so an expired GitHub
+  // authorization can be refreshed.
+  if (session && !reauth) redirect("/dashboard");
 
   return (
     <>
@@ -52,14 +56,23 @@ export default async function LoginPage({
           <div>
             <Badge variant="primary" className="mb-5">
               <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-              Step 1 of 2 · Connect GitHub
+              {reauth ? "Refresh GitHub access" : "Step 1 of 2 · Connect GitHub"}
             </Badge>
             <h1 className="text-4xl font-medium leading-[0.98] tracking-[-0.04em] sm:text-5xl">
-              Claim your <span className="text-gradient">city.</span>
+              {reauth ? (
+                <>
+                  Reconnect your <span className="text-gradient">city.</span>
+                </>
+              ) : (
+                <>
+                  Claim your <span className="text-gradient">city.</span>
+                </>
+              )}
             </h1>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-muted">
-              Sign in with GitHub to load your contribution calendar and generate a pixel
-              art city that is uniquely yours. No repositories, no code, no noise.
+              {reauth
+                ? "Your GitHub authorization has expired. Reconnect GitHub to sync new contributions and keep exploring your city."
+                : "Sign in with GitHub to load your contribution calendar and generate a pixel art city that is uniquely yours. No repositories, no code, no noise."}
             </p>
 
             <ul className="mt-8 space-y-3">
@@ -105,6 +118,7 @@ export default async function LoginPage({
                 width={900}
                 height={600}
                 sizes="(min-width: 1024px) 480px, 100vw"
+                priority
                 className="h-32 w-full rounded-lg object-cover object-center opacity-80"
               />
               <div
@@ -124,10 +138,14 @@ export default async function LoginPage({
                   <GithubIcon className="size-5" aria-hidden />
                 </span>
                 <div>
-                  <h2 className="text-base font-semibold text-foreground">Sign in to Commitopia</h2>
+                  <h2 className="text-base font-semibold text-foreground">
+                    {reauth ? "Reconnect GitHub" : "Sign in to Commitopia"}
+                  </h2>
                   <p className="mt-1 text-sm leading-relaxed text-muted">
                     {config.authReady
-                      ? "You will be redirected to GitHub to authorize read-only access."
+                      ? reauth
+                        ? "Authorize GitHub again to replace your expired read-only token."
+                        : "You will be redirected to GitHub to authorize read-only access."
                       : "GitHub authentication is not configured on this deployment yet."}
                   </p>
                 </div>
@@ -143,7 +161,13 @@ export default async function LoginPage({
                       GitHub sign in did not complete. Please try again.
                     </p>
                   ) : null}
-                  <LoginPanel callbackUrl={callbackUrl} />
+                  <LoginPanel
+                    callbackUrl={callbackUrl}
+                    reauth={reauth}
+                    errorCallbackUrl={
+                      reauth ? "/login?reauth=1&error=github" : "/login?error=github"
+                    }
+                  />
                 </>
               ) : (
                 <div className="space-y-4">

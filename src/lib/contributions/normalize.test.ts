@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { normalizeContributionCalendar } from "@/lib/contributions/normalize";
+import {
+  normalizeContributionCalendar,
+  reconcileFutureDays,
+} from "@/lib/contributions/normalize";
 import { weekdayOfKey } from "@/lib/dates";
+import type { ContributionCalendar } from "@/types/contributions";
 
 describe("normalizeContributionCalendar", () => {
   const now = new Date("2024-02-29T12:00:00.000Z");
@@ -84,5 +88,51 @@ describe("normalizeContributionCalendar", () => {
         { now, range: { startDate: "2020-01-01", endDate: "2026-01-01" } },
       ),
     ).toThrow(/too large/i);
+  });
+});
+
+describe("reconcileFutureDays", () => {
+  const calendar: ContributionCalendar = {
+    totalContributions: 4,
+    startDate: "2024-02-25",
+    endDate: "2024-03-02",
+    fetchedAt: "2024-02-25T00:00:00.000Z",
+    weeks: [
+      {
+        days: [
+          { date: "2024-02-25", contributionCount: 1, weekday: 0 },
+          { date: "2024-02-26", contributionCount: 2, weekday: 1 },
+          { date: "2024-02-27", contributionCount: 0, weekday: 2, isFuture: true },
+          { date: "2024-02-28", contributionCount: 1, weekday: 3, isFuture: true },
+          { date: "2024-02-29", contributionCount: 0, weekday: 4 },
+          { date: "2024-03-01", contributionCount: 0, weekday: 5 },
+          { date: "2024-03-02", contributionCount: 0, weekday: 6 },
+        ],
+      },
+    ],
+  };
+
+  it("clears stale future flags once the date has passed", () => {
+    const reconciled = reconcileFutureDays(calendar, new Date("2024-03-01T10:00:00.000Z"));
+    const days = reconciled.weeks[0]?.days ?? [];
+
+    expect(days.find((day) => day.date === "2024-02-27")?.isFuture).toBeUndefined();
+    expect(days.find((day) => day.date === "2024-02-28")?.isFuture).toBeUndefined();
+    expect(days.find((day) => day.date === "2024-02-28")?.contributionCount).toBe(1);
+    expect(days.find((day) => day.date === "2024-03-02")?.isFuture).toBe(true);
+  });
+
+  it("marks newly future days and leaves current flags untouched", () => {
+    const reconciled = reconcileFutureDays(calendar, new Date("2024-02-26T10:00:00.000Z"));
+    const days = reconciled.weeks[0]?.days ?? [];
+
+    expect(days.find((day) => day.date === "2024-02-27")?.isFuture).toBe(true);
+    expect(days.find((day) => day.date === "2024-02-26")?.isFuture).toBeUndefined();
+  });
+
+  it("returns the same object when nothing changed", () => {
+    const reconciled = reconcileFutureDays(calendar, new Date("2024-03-03T00:00:00.000Z"));
+    const again = reconcileFutureDays(reconciled, new Date("2024-03-04T00:00:00.000Z"));
+    expect(again).toBe(reconciled);
   });
 });
