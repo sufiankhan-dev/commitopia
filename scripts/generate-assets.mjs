@@ -198,133 +198,229 @@ function hash(input) {
 /*                                   Palette                                  */
 /* -------------------------------------------------------------------------- */
 
-const OUTLINE = "#17231c";
-const GRASS = ["#4f8b52", "#57975a", "#4a804d"];
-const GRASS_LIGHT = "#69ad67";
-const GRASS_DARK = "#3d6d43";
-const PARK_GRASS = ["#63a45f", "#6cb267", "#5c9a5a"];
-const STONE = "#68715f";
-const STONE_LIGHT = "#7c856f";
-const STONE_DARK = "#4d5748";
+/**
+ * The city shares one palette with the app theme. Keeping the sprites on the
+ * same greens, golds and deep surfaces as the UI is what makes the game feel
+ * like part of Commitopia instead of a canvas pasted into a dashboard.
+ */
+const BRAND = {
+  background: "#101713",
+  surface: "#19231d",
+  surfaceRaised: "#223128",
+  primary: "#77d68b",
+  secondary: "#b3e8a8",
+  gold: "#f2c66d",
+  goldDark: "#c69a46",
+  text: "#f1f5ee",
+  textMuted: "#a0ada2",
+  border: "#34443a",
+};
+
+const OUTLINE = "#141e18";
+/** Shadows are drawn in a very dark green so they read as ambient shade. */
+const SHADOW = "#08110c";
+
+/* Lawns ------------------------------------------------------------------- */
+// Cool, calm grass for quiet neighbourhoods.
+const GRASS = ["#4e8a57", "#569361", "#487f51"];
+const GRASS_LIGHT = "#74b57b";
+const GRASS_DARK = "#396745";
+const GRASS_EDGE = "#2c5137";
+
+// Warmer, sun-bleached lawns for the busiest blocks. The hue shift (cool green
+// -> olive green) is the "activity tint" the city reads at a glance.
+const GRASS_BUSY = ["#6a9c52", "#74a659", "#63934c"];
+const GRASS_BUSY_LIGHT = "#95c271";
+const GRASS_BUSY_DARK = "#4c7339";
+
+const PARK_GRASS = ["#63a868", "#6bb470", "#5c9c63"];
+const PARK_LIGHT = "#8fd08f";
+const PARK_DARK = "#407b49";
+
+/* Stone ------------------------------------------------------------------- */
+const STONE = "#6e6c5c";
+const STONE_LIGHT = "#8a8772";
+const STONE_DARK = "#4a4a3e";
+const STONE_EDGE = "#31322a";
+const PLAZA_STONE = "#8d8770";
 const WATER = "#5fb6c4";
 const WATER_DARK = "#3b8794";
-const GOLD = "#f2c66d";
-const GOLD_DARK = "#c99a45";
+
+/* Accents ----------------------------------------------------------------- */
+const GOLD = BRAND.gold;
+const GOLD_DARK = BRAND.goldDark;
 const LEAF = ["#3f7d4c", "#4d9459", "#5fa867", "#357040"];
 const LEAF_DARK = "#2a5a35";
 const TRUNK = "#6b4a32";
+const GLASS_LIGHT = "#a9dcd6";
 
+/**
+ * Wall palettes are ordered by light: `left` faces away from the sun and is
+ * darker, `right` catches the light. Every building uses the same direction so
+ * the skyline reads as one scene.
+ */
 const WALL_PALETTES = [
   {
-    left: "#b9a67b",
-    right: "#dbc89a",
-    trim: "#8a7550",
-    roof: "#c96f4a",
-    roofDark: "#9e4f34",
-    accent: "#f2c66d",
+    // Warm sandstone with a terracotta roof.
+    left: "#a08a62",
+    right: "#c9b385",
+    trim: "#7a6746",
+    roof: "#c4694a",
+    roofDark: "#95492f",
+    accent: BRAND.gold,
   },
   {
-    left: "#9a6f4f",
-    right: "#bd8d67",
-    trim: "#714d35",
-    roof: "#3f7d72",
-    roofDark: "#2b5f57",
-    accent: "#b3e8a8",
+    // Deep sage plaster with a teal roof.
+    left: "#7e8d6c",
+    right: "#a5b28e",
+    trim: "#5e6b50",
+    roof: "#3e7a6c",
+    roofDark: "#2a5b51",
+    accent: BRAND.secondary,
   },
   {
-    left: "#88939b",
-    right: "#a9b4bb",
-    trim: "#5e676d",
-    roof: "#4c6b7a",
-    roofDark: "#344f5c",
-    accent: "#f2c66d",
+    // Slate blue-grey with a steel blue roof.
+    left: "#7e8a93",
+    right: "#a1aeb6",
+    trim: "#5a656b",
+    roof: "#4a6c7c",
+    roofDark: "#33505e",
+    accent: BRAND.gold,
   },
 ];
 
 const GLASS_PALETTES = [
-  { frame: "#2c4b52", glass: "#78c4cc", lit: "#f2c66d", wall: "#3f6f78" },
-  { frame: "#334155", glass: "#7fb2d6", lit: "#f2c66d", wall: "#426079" },
-  { frame: "#2e4a40", glass: "#8dc9b2", lit: "#f2e2a6", wall: "#3f6b5c" },
+  { frame: "#273f45", glass: "#7fc6ce", lit: BRAND.gold, wall: "#3c6a73" },
+  { frame: "#2e4155", glass: "#8fbee0", lit: "#f3d98f", wall: "#41627b" },
+  { frame: "#2a473d", glass: "#96cfb9", lit: "#f6e4ac", wall: "#3e6b5c" },
 ];
 
 /* -------------------------------------------------------------------------- */
 /*                                Ground tiles                                */
 /* -------------------------------------------------------------------------- */
 
-function drawGround(kind, variant) {
-  const target = canvas(64, 32);
-  const random = mulberry32(hash(`${kind}:${variant}`));
-  const isPath = kind === "path";
-  const isPlaza = kind === "plaza";
-  const isPark = kind === "park";
-  const isFuture = kind === "future";
-  const grassBase = isPark
-    ? PARK_GRASS[variant % PARK_GRASS.length]
-    : GRASS[variant % GRASS.length];
+/** Signed-inside test for a diamond, used to keep texture inside the tile. */
+function insideTile(x, y, halfWidth, halfHeight) {
+  return pointInPolygon(x + 0.5, y + 0.5, diamond(32, 16, halfWidth, halfHeight));
+}
 
-  // Paved rim gives the calendar grid readable streets between plots.
-  fillDiamond(target, 32, 16, 31, 15, OUTLINE);
-  fillDiamond(target, 32, 16, 30, 14, isPath ? STONE : STONE_DARK);
+/**
+ * Lawns keep a soft dark rim instead of a stone one, so the ground reads as a
+ * continuous meadow rather than a brick wall of tiles. The rim is still enough
+ * to keep the calendar grid legible.
+ */
+function drawLawnTile(target, kind, variant, random) {
+  const palette =
+    kind === "park"
+      ? { base: PARK_GRASS, light: PARK_LIGHT, dark: PARK_DARK }
+      : kind === "grass_busy"
+        ? { base: GRASS_BUSY, light: GRASS_BUSY_LIGHT, dark: GRASS_BUSY_DARK }
+        : { base: GRASS, light: GRASS_LIGHT, dark: GRASS_DARK };
+  const base = palette.base[variant % palette.base.length];
 
-  if (isPath || isPlaza) {
-    fillDiamond(target, 32, 16, 28, 12, isPath ? STONE : "#767c67");
-    // Stone slabs.
-    for (let index = 0; index < 12; index += 1) {
-      const x = 10 + Math.floor(random() * 44);
+  fillDiamond(target, 32, 16, 31, 15, GRASS_EDGE);
+  fillDiamond(target, 32, 16, 29, 13, base);
+
+  // A soft sun-warmed crest toward the upper right gives the flat diamond a
+  // little volume without pretending to be 3D.
+  fillDiamond(target, 33, 15, 22, 8, palette.light, 30);
+
+  // Dither speckles.
+  for (let index = 0; index < 36; index += 1) {
+    const x = 6 + Math.floor(random() * 52);
+    const y = 5 + Math.floor(random() * 22);
+    if (!insideTile(x, y, 28, 12)) continue;
+    const roll = random();
+    if (roll > 0.7) setPixel(target, x, y, palette.light, 130);
+    else if (roll > 0.52) setPixel(target, x, y, palette.dark, 120);
+  }
+
+  // Grass tufts.
+  for (let index = 0; index < 4; index += 1) {
+    const x = 12 + Math.floor(random() * 40);
+    const y = 9 + Math.floor(random() * 14);
+    if (!insideTile(x, y, 26, 10)) continue;
+    setPixel(target, x, y, palette.dark);
+    setPixel(target, x, y - 1, palette.light);
+    if (random() > 0.5) setPixel(target, x + 1, y - 1, palette.light);
+  }
+
+  if (kind === "park") {
+    const flowerColors = ["#f4d489", "#f9edbe", "#eda9a3", "#cfdfff"];
+    for (let index = 0; index < 10; index += 1) {
+      const x = 12 + Math.floor(random() * 40);
       const y = 8 + Math.floor(random() * 16);
-      if (pointInPolygon(x, y, diamond(32, 16, 27, 11))) {
-        setPixel(target, x, y, random() > 0.5 ? STONE_LIGHT : shade(STONE, 0.9));
-      }
+      if (!insideTile(x, y, 24, 9)) continue;
+      setPixel(target, x, y, flowerColors[Math.floor(random() * flowerColors.length)]);
+      setPixel(target, x, y + 1, "#3c713f");
     }
-    strokeDiamond(target, 32, 16, 27, 11, shade(STONE, 0.7), 1, 160);
-  } else {
-    fillDiamond(target, 32, 16, 28, 12, grassBase);
-    // Grass texture: speckles + thin blades.
-    for (let index = 0; index < 26; index += 1) {
-      const x = 8 + Math.floor(random() * 48);
-      const y = 6 + Math.floor(random() * 20);
-      if (!pointInPolygon(x, y, diamond(32, 16, 27, 11))) continue;
-      const roll = random();
-      if (roll > 0.72) {
-        setPixel(target, x, y, grassBase === "#57975a" ? GRASS_LIGHT : "#73b96f");
-      } else if (roll > 0.55) {
-        setPixel(target, x, y, GRASS_DARK);
-      }
-    }
-    // Tufts of grass.
+  }
+
+  if (kind === "grass_busy") {
+    // A few gold flecks make busy blocks twinkle against the cool lawns.
     for (let index = 0; index < 6; index += 1) {
       const x = 12 + Math.floor(random() * 40);
       const y = 9 + Math.floor(random() * 14);
-      if (!pointInPolygon(x, y, diamond(32, 16, 26, 10))) continue;
-      setPixel(target, x, y - 1, GRASS_LIGHT);
-      setPixel(target, x, y, GRASS_DARK);
+      if (!insideTile(x, y, 25, 10)) continue;
+      setPixel(target, x, y, GOLD, 120);
+    }
+  }
+}
+
+/** Paved promenade / landmark plaza with curbs, cobbles and a sun highlight. */
+function drawPavedTile(target, kind, random) {
+  const isPlaza = kind === "plaza";
+  const base = isPlaza ? PLAZA_STONE : STONE;
+
+  fillDiamond(target, 32, 16, 31, 15, STONE_EDGE);
+  fillDiamond(target, 32, 16, 30, 14, STONE_DARK);
+  fillDiamond(target, 32, 16, 28, 12, base);
+
+  // Cobble speckles and short iso-aligned slabs.
+  for (let index = 0; index < 16; index += 1) {
+    const x = 12 + Math.floor(random() * 40);
+    const y = 9 + Math.floor(random() * 14);
+    if (!insideTile(x, y, 26, 10)) continue;
+    const tone = random() > 0.5 ? STONE_LIGHT : shade(base, 0.85);
+    if (random() > 0.55) {
+      drawLine(target, x, y, x + 3, y + (random() > 0.5 ? 1 : -1), tone, 120);
+    } else {
+      setPixel(target, x, y, tone, 140);
     }
   }
 
-  if (isPark) {
-    // Flowers add a friendly "quiet day" feel.
-    const flowerColors = ["#f2c66d", "#f7e7b0", "#e9a6a0", "#c9ddff"];
-    for (let index = 0; index < 7; index += 1) {
-      const x = 12 + Math.floor(random() * 40);
-      const y = 8 + Math.floor(random() * 16);
-      if (!pointInPolygon(x, y, diamond(32, 16, 24, 9))) continue;
-      setPixel(target, x, y, flowerColors[Math.floor(random() * flowerColors.length)]);
-      setPixel(target, x, y + 1, "#42783f");
-    }
-  }
+  // Sunlit upper-right rim on the paved surface.
+  drawLine(target, 32, 4, 59, 16, shade(base, 1.22), 95);
 
-  if (isFuture) {
-    // Fogged, unbuilt plot. It still belongs to the calendar, but it is not
-    // rendered as a building because those days have not happened yet.
-    fillDiamond(target, 32, 16, 28, 12, "#39543d");
-    for (let index = 0; index < 18; index += 1) {
-      const x = 10 + Math.floor(random() * 44);
-      const y = 8 + Math.floor(random() * 16);
-      if (pointInPolygon(x, y, diamond(32, 16, 27, 11))) {
-        setPixel(target, x, y, random() > 0.5 ? "#456348" : "#2f4634", 120);
-      }
-    }
-    strokeDiamond(target, 32, 16, 26, 10, "#6a8a6d", 1, 110);
+  if (isPlaza) {
+    strokeDiamond(target, 32, 16, 19, 8, GOLD, 1, 76);
+    fillDiamond(target, 32, 16, 9, 4, GOLD, 22);
+  }
+}
+
+/** Fogged, unbuilt plot: still part of the calendar, but not yet a building. */
+function drawFutureTile(target, random) {
+  fillDiamond(target, 32, 16, 31, 15, "#182a21");
+  fillDiamond(target, 32, 16, 29, 13, "#2c4633");
+  for (let index = 0; index < 22; index += 1) {
+    const x = 8 + Math.floor(random() * 48);
+    const y = 6 + Math.floor(random() * 20);
+    if (!insideTile(x, y, 27, 11)) continue;
+    setPixel(target, x, y, random() > 0.5 ? "#3b5a42" : "#243b2c", 150);
+  }
+  strokeDiamond(target, 32, 16, 26, 10, "#5e7f66", 1, 80);
+}
+
+function drawGround(kind, variant) {
+  const target = canvas(64, 32);
+  const random = mulberry32(hash(`${kind}:${variant}:v2`));
+
+  if (kind === "path" || kind === "plaza") {
+    drawPavedTile(target, kind, random);
+  } else if (kind === "future") {
+    drawFutureTile(target, random);
+  } else {
+    drawLawnTile(target, kind, variant, random);
   }
 
   return target;
@@ -368,8 +464,86 @@ function facePoints(roofY, height) {
   return { left, bottom, right, top, leftWall, rightWall, roofFace, roofY };
 }
 
-function drawShadow(target) {
-  fillDiamond(target, BASE_X + 2, BASE_Y - 3, HALF_W + 3, HALF_H + 2, "#0b1510", 70);
+/**
+ * Layered soft contact shadow. Several nested diamonds at low alpha compound
+ * into a gentle falloff, which is what makes a sprite sit on the ground instead
+ * of floating above it.
+ */
+function drawSoftShadow(target, cx, cy, halfWidth, halfHeight, strength = 1, alphaScale = 1) {
+  const layers = [
+    { grow: 4, alpha: 18 },
+    { grow: 2, alpha: 24 },
+    { grow: 0, alpha: 30 },
+  ];
+  for (const layer of layers) {
+    fillDiamond(
+      target,
+      cx,
+      cy,
+      halfWidth + layer.grow,
+      halfHeight + layer.grow * 0.55,
+      SHADOW,
+      Math.round(layer.alpha * strength * alphaScale),
+    );
+  }
+}
+
+/** Shadow sits under the footprint and drifts away from the sun (lower left). */
+function drawShadow(target, strength = 1) {
+  drawSoftShadow(target, BASE_X - 3, BASE_Y - 4, HALF_W - 1, HALF_H - 1, strength);
+}
+
+/** Adds a 1px outline around an opaque silhouette (trees, pines, bushes). */
+function outlineSilhouette(target, hex, alpha = 255) {
+  const { width, height, data } = target;
+  const additions = [];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = (y * width + x) * 4;
+      // Leave soft shadow pixels (and existing art) untouched.
+      if (data[index + 3] > 20) continue;
+      const neighbours = [
+        [x - 1, y],
+        [x + 1, y],
+        [x, y - 1],
+        [x, y + 1],
+      ];
+      let touchesSolid = false;
+      for (const [nx, ny] of neighbours) {
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+        if (data[(ny * width + nx) * 4 + 3] > 200) {
+          touchesSolid = true;
+          break;
+        }
+      }
+      if (touchesSolid) additions.push([x, y]);
+    }
+  }
+  for (const [x, y] of additions) setPixel(target, x, y, hex, alpha);
+}
+
+/**
+ * A stone foundation band along the two visible wall bases. It visually pins the
+ * building to its plot and reads as a step up from the street.
+ */
+function drawFoundation(target, stone = STONE) {
+  const left = [BASE_X - HALF_W, BASE_Y - HALF_H];
+  const bottom = [BASE_X, BASE_Y];
+  const right = [BASE_X + HALF_W, BASE_Y - HALF_H];
+  const band = 2.5;
+
+  fillPolygon(
+    target,
+    [left, bottom, [bottom[0], bottom[1] - band], [left[0], left[1] - band]],
+    shade(stone, 0.78),
+  );
+  fillPolygon(
+    target,
+    [bottom, right, [right[0], right[1] - band], [bottom[0], bottom[1] - band]],
+    stone,
+  );
+  drawLine(target, left[0], left[1], bottom[0], bottom[1], OUTLINE);
+  drawLine(target, bottom[0], bottom[1], right[0], right[1], OUTLINE);
 }
 
 function drawBox(target, height, palette) {
@@ -391,6 +565,29 @@ function drawBox(target, height, palette) {
   ];
   fillPolygon(target, roofInset, shade(palette.roof, 1.08));
   strokePolygon(target, roofInset, shade(palette.roof, 0.82), 1);
+
+  // Roof gravel dither: keeps the big roof diamonds from reading as flat
+  // plastic without adding visual noise.
+  const roofRandom = mulberry32(hash(`roof:${palette.roof}:${height}`));
+  const roofLight = shade(palette.roof, 1.07);
+  const roofShade = shade(palette.roof, 0.92);
+  for (let index = 0; index < 30; index += 1) {
+    const x = Math.floor(BASE_X - HALF_W + roofRandom() * HALF_W * 2);
+    const y = Math.floor(geometry.roofFace[0][1] + 4 + roofRandom() * 20);
+    if (!pointInPolygon(x + 0.5, y + 0.5, roofInset)) continue;
+    setPixel(target, x, y, roofRandom() > 0.5 ? roofLight : roofShade, 150);
+  }
+
+  // Sun-facing rim just inside the upper-right roof edge.
+  drawLine(
+    target,
+    geometry.roofFace[0][0] - 1,
+    geometry.roofFace[0][1] + 1,
+    geometry.roofFace[3][0] - 2,
+    geometry.roofFace[3][1] + 0.5,
+    shade(palette.roof, 1.26),
+    210,
+  );
 
   return geometry;
 }
@@ -470,6 +667,7 @@ function drawHouse(variant) {
   const palette = WALL_PALETTES[variant % WALL_PALETTES.length];
   const height = 18 + Math.floor(random() * 4);
   const geometry = drawBox(target, height, palette);
+  drawFoundation(target, STONE_LIGHT);
 
   // Gable/pyramid roof.
   const roofHeight = 13 + Math.floor(random() * 5);
@@ -497,8 +695,8 @@ function drawHouse(variant) {
 
   // Door + windows.
   drawDoor(target, "left", 0.38 + random() * 0.1, height, palette.roofDark);
-  drawFaceWindow(target, "right", 0.18, 0.42, 0.24, 0.26, height, "#b9e5e0", OUTLINE, false);
-  drawFaceWindow(target, "right", 0.54, 0.42, 0.24, 0.26, height, "#b9e5e0", OUTLINE, random() > 0.5);
+  drawFaceWindow(target, "right", 0.18, 0.42, 0.24, 0.26, height, GLASS_LIGHT, OUTLINE, false);
+  drawFaceWindow(target, "right", 0.54, 0.42, 0.24, 0.26, height, GLASS_LIGHT, OUTLINE, random() > 0.5);
   if (variant === 2) drawRoofGarden(target, geometry, random);
   return target;
 }
@@ -510,15 +708,16 @@ function drawResidential(variant) {
   const palette = WALL_PALETTES[variant % WALL_PALETTES.length];
   const height = 32 + Math.floor(random() * 9);
   const geometry = drawBox(target, height, palette);
+  drawFoundation(target, STONE);
 
   // Rows of windows with balconies.
   const rows = 3 + (variant === 2 ? 1 : 0);
   for (let row = 0; row < rows; row += 1) {
     const v = 0.18 + row * 0.19;
-    drawFaceWindow(target, "left", 0.14, v, 0.2, 0.15, height, "#a9ded6", OUTLINE, random() > 0.72);
-    drawFaceWindow(target, "left", 0.5, v, 0.2, 0.15, height, "#a9ded6", OUTLINE, random() > 0.72);
-    drawFaceWindow(target, "right", 0.14, v, 0.2, 0.15, height, "#a9ded6", OUTLINE, random() > 0.75);
-    drawFaceWindow(target, "right", 0.5, v, 0.2, 0.15, height, "#a9ded6", OUTLINE, false);
+    drawFaceWindow(target, "left", 0.14, v, 0.2, 0.15, height, GLASS_LIGHT, OUTLINE, random() > 0.72);
+    drawFaceWindow(target, "left", 0.5, v, 0.2, 0.15, height, GLASS_LIGHT, OUTLINE, random() > 0.72);
+    drawFaceWindow(target, "right", 0.14, v, 0.2, 0.15, height, GLASS_LIGHT, OUTLINE, random() > 0.75);
+    drawFaceWindow(target, "right", 0.5, v, 0.2, 0.15, height, GLASS_LIGHT, OUTLINE, false);
     if (row % 2 === 0) {
       // Balcony rails.
       const start = [
@@ -574,6 +773,7 @@ function drawShop(variant) {
   const palette = palettes[variant % palettes.length];
   const height = 27 + Math.floor(random() * 6);
   const geometry = drawBox(target, height, palette);
+  drawFoundation(target, STONE);
 
   if (variant === 0) {
     // Striped awning on the right face.
@@ -591,7 +791,7 @@ function drawShop(variant) {
         OUTLINE,
       );
     }
-    drawFaceWindow(target, "right", 0.18, 0.56, 0.26, 0.28, height, "#b9e5e0", OUTLINE, true);
+    drawFaceWindow(target, "right", 0.18, 0.56, 0.26, 0.28, height, GLASS_LIGHT, OUTLINE, true);
     drawDoor(target, "left", 0.36, height, palette.roofDark);
     // Hanging sign.
     fillRect(target, BASE_X - 17, BASE_Y - HALF_H - height + 16, 7, 5, GOLD);
@@ -612,14 +812,14 @@ function drawShop(variant) {
       );
     }
     drawFaceWindow(target, "right", 0.2, 0.5, 0.18, 0.18, height, "#f2c66d", OUTLINE, true);
-    drawFaceWindow(target, "right", 0.55, 0.5, 0.18, 0.18, height, "#b9e5e0", OUTLINE, false);
+    drawFaceWindow(target, "right", 0.55, 0.5, 0.18, 0.18, height, GLASS_LIGHT, OUTLINE, false);
     // Crates by the door.
     fillRect(target, BASE_X - 26, BASE_Y - 12, 6, 6, "#8f6d4c");
     fillRect(target, BASE_X - 22, BASE_Y - 9, 4, 4, "#a9825c");
   } else {
     // Corner cafe with gold trim.
-    drawFaceWindow(target, "left", 0.16, 0.2, 0.2, 0.18, height, "#b9e5e0", OUTLINE, true);
-    drawFaceWindow(target, "right", 0.18, 0.2, 0.2, 0.18, height, "#b9e5e0", OUTLINE, false);
+    drawFaceWindow(target, "left", 0.16, 0.2, 0.2, 0.18, height, GLASS_LIGHT, OUTLINE, true);
+    drawFaceWindow(target, "right", 0.18, 0.2, 0.2, 0.18, height, GLASS_LIGHT, OUTLINE, false);
     drawDoor(target, "left", 0.5, height, palette.roofDark);
     fillRect(target, BASE_X + 8, geometry.roofFace[0][1] + 4, 9, 2, GOLD);
     drawFaceWindow(target, "right", 0.45, 0.62, 0.26, 0.16, height, "#f7e7b0", OUTLINE, true);
@@ -644,6 +844,7 @@ function drawOffice(variant) {
   };
   const height = 44 + Math.floor(random() * 10);
   const geometry = drawBox(target, height, palette);
+  drawFoundation(target, STONE);
 
   // Glass curtain wall.
   for (let row = 0; row < 6; row += 1) {
@@ -711,6 +912,7 @@ function drawSkyscraper(variant) {
   };
   const baseHeight = 42 + Math.floor(random() * 8);
   drawBox(target, baseHeight, palette);
+  drawFoundation(target, STONE);
 
   // A narrower upper tower for a classic skyline silhouette.
   const upperHalfW = 18;
@@ -835,45 +1037,43 @@ function drawTierWindow(target, side, tier, u, v, du, dv, glass, frame, lit) {
 
 function drawLandmark() {
   const target = canvas(BUILDING_W, BUILDING_H);
-  drawShadow(target);
-  const random = mulberry32(hash("landmark"));
+  drawShadow(target, 1.1);
   const height = 82;
   const palette = {
-    left: "#c7b083",
-    right: "#ead7a6",
+    left: "#c0a878",
+    right: "#e7d2a0",
     trim: "#8d7447",
     roof: GOLD,
     roofDark: GOLD_DARK,
     accent: "#fff3c8",
   };
   const geometry = drawBox(target, height, palette);
+  drawFoundation(target, "#b8a077");
 
-  // Tall clock tower with gold pyramid roof.
+  // Stone corner quoins give the tower a civic, carved feel.
+  for (let band = 0; band < 6; band += 1) {
+    const v = 0.05 + band * 0.15;
+    drawFaceWindow(target, "left", 0, v, 0.05, 0.06, height, shade(palette.left, 0.82), shade(palette.left, 0.82), false);
+    drawFaceWindow(target, "right", 0.95, v, 0.05, 0.06, height, shade(palette.right, 1.06), shade(palette.right, 1.06), false);
+  }
+
+  // Corner clock: dark ring, cream face, gold hands.
   const topY = geometry.roofFace[0][1];
-  const clockY = topY + 18;
-  fillPolygon(
-    target,
-    [
-      [BASE_X - 10, clockY],
-      [BASE_X, clockY - 5],
-      [BASE_X + 10, clockY],
-      [BASE_X, clockY + 5],
-    ],
-    "#f7e7b0",
-  );
-  strokePolygon(
-    target,
-    [
-      [BASE_X - 10, clockY],
-      [BASE_X, clockY - 5],
-      [BASE_X + 10, clockY],
-      [BASE_X, clockY + 5],
-    ],
-    OUTLINE,
-    1,
-  );
-  drawLine(target, BASE_X, clockY, BASE_X, clockY - 3, OUTLINE);
-  drawLine(target, BASE_X, clockY, BASE_X + 3, clockY + 1, OUTLINE);
+  const clockY = geometry.roofFace[2][1] + 14;
+  const clockOuter = [
+    [BASE_X - 11, clockY],
+    [BASE_X, clockY - 6],
+    [BASE_X + 11, clockY],
+    [BASE_X, clockY + 6],
+  ];
+  fillPolygon(target, clockOuter, "#3c3325");
+  fillDiamond(target, BASE_X, clockY, 9, 4.5, "#fdf3cf");
+  for (const [dx, dy] of [[0, -3], [6, 0], [0, 3], [-6, 0]]) {
+    setPixel(target, BASE_X + dx, clockY + dy, "#8d7447");
+  }
+  drawLine(target, BASE_X, clockY, BASE_X, clockY - 3, "#3c3325");
+  drawLine(target, BASE_X, clockY, BASE_X + 3, clockY + 1, "#3c3325");
+  setPixel(target, BASE_X, clockY, GOLD_DARK);
 
   const roofH = 16;
   const apex = [BASE_X, topY - roofH];
@@ -883,24 +1083,29 @@ function drawLandmark() {
   fillPolygon(target, rightRoof, GOLD);
   strokePolygon(target, leftRoof, OUTLINE, 1);
   strokePolygon(target, rightRoof, OUTLINE, 1);
+  // Sunlit ridge on the gold roof.
+  drawLine(target, apex[0], apex[1], geometry.roofFace[3][0], geometry.roofFace[3][1], "#ffe9a8", 200);
   drawLine(target, apex[0], apex[1], apex[0], apex[1] - 12, OUTLINE);
   fillRect(target, apex[0] + 1, apex[1] - 11, 8, 5, "#b3e8a8");
   fillRect(target, apex[0] + 1, apex[1] - 10, 7, 3, "#77d68b");
 
-  // Gold banding.
-  for (let band = 0; band < 3; band += 1) {
-    const y = topY + 30 + band * 14;
-    drawLine(target, BASE_X - 20, y, BASE_X, y + 10, GOLD, 210);
-    drawLine(target, BASE_X, y + 10, BASE_X + 20, y, GOLD, 210);
+  // Gold cornice along the wall tops.
+  drawLine(target, geometry.roofFace[1][0], geometry.roofFace[1][1] + 1, BASE_X, geometry.roofFace[2][1] + 1, GOLD, 220);
+  drawLine(target, BASE_X, geometry.roofFace[2][1] + 1, geometry.roofFace[3][0], geometry.roofFace[3][1] + 1, GOLD, 220);
+
+  // Window grid below the clock.
+  for (const v of [0.16, 0.33, 0.5]) {
+    for (const u of [0.12, 0.55]) {
+      drawFaceWindow(target, "left", u, v, 0.18, 0.1, height, GLASS_LIGHT, OUTLINE, true);
+      drawFaceWindow(target, "right", u, v, 0.18, 0.1, height, GLASS_LIGHT, OUTLINE, false);
+    }
   }
 
-  // Windows.
-  drawFaceWindow(target, "left", 0.32, 0.12, 0.18, 0.12, height, "#a9ded6", OUTLINE, true);
-  drawFaceWindow(target, "right", 0.32, 0.12, 0.18, 0.12, height, "#a9ded6", OUTLINE, false);
-  drawFaceWindow(target, "left", 0.32, 0.4, 0.18, 0.12, height, "#a9ded6", OUTLINE, false);
-  drawFaceWindow(target, "right", 0.32, 0.4, 0.18, 0.12, height, "#a9ded6", OUTLINE, true);
-  drawFaceWindow(target, "left", 0.38, 0, 0.24, 0.28, height, "#6b4a32", OUTLINE);
-  random();
+  // Entrance with a lit doorway and gold step.
+  drawFaceWindow(target, "left", 0.38, 0, 0.24, 0.2, height, "#5d4630", OUTLINE);
+  drawFaceWindow(target, "right", 0.38, 0, 0.24, 0.2, height, "#6b5238", OUTLINE);
+  drawLine(target, BASE_X - 18, BASE_Y - HALF_H - 1, BASE_X, BASE_Y - 1, GOLD, 190);
+  drawLine(target, BASE_X, BASE_Y - 1, BASE_X + 18, BASE_Y - HALF_H - 1, GOLD, 190);
 
   return target;
 }
@@ -913,9 +1118,10 @@ function drawTree(variant) {
   const target = canvas(40, 56);
   const random = mulberry32(hash(`tree:${variant}`));
   const baseY = 54;
+  drawSoftShadow(target, 19, baseY - 3, 12, 4, 1);
   // Trunk.
   fillRect(target, 19, baseY - 11, 3, 11, TRUNK);
-  fillRect(target, 19, baseY - 11, 1, 11, shade(TRUNK, 0.8));
+  fillRect(target, 19, baseY - 11, 1, 11, shade(TRUNK, 0.78));
   // Canopy blobs.
   const leaf = LEAF[variant % LEAF.length];
   const blobs = [
@@ -929,8 +1135,10 @@ function drawTree(variant) {
   for (const [cx, cy, radius] of blobs) {
     fillDiamond(target, cx, cy, radius, Math.round(radius * 0.75), leaf);
   }
-  fillDiamond(target, 18, 24, 8, 5, shade(leaf, 1.15));
-  // Leaf speckles and outline.
+  // Sunlit upper-right cap and shadowed underside.
+  fillDiamond(target, 24, 23, 8, 5, shade(leaf, 1.16));
+  fillDiamond(target, 15, 38, 6, 3, shade(leaf, 0.82), 180);
+  // Leaf speckles.
   for (let index = 0; index < 18; index += 1) {
     const x = 8 + Math.floor(random() * 25);
     const y = 16 + Math.floor(random() * 30);
@@ -939,13 +1147,14 @@ function drawTree(variant) {
       setPixel(target, x, y, random() > 0.5 ? shade(leaf, 1.2) : LEAF_DARK);
     }
   }
-  fillRect(target, 10, baseY - 2, 20, 2, "#2e4b32", 130);
+  outlineSilhouette(target, "#1c3021");
   return target;
 }
 
 function drawPine(variant) {
   const target = canvas(32, 58);
   const random = mulberry32(hash(`pine:${variant}`));
+  drawSoftShadow(target, 16, 54, 9, 3, 1);
   fillRect(target, 15, 48, 2, 9, TRUNK);
   const layers = [
     { y: 46, w: 12, h: 10, color: "#2e6840" },
@@ -979,15 +1188,15 @@ function drawPine(variant) {
   for (let index = 0; index < 6; index += 1) {
     setPixel(target, 10 + Math.floor(random() * 13), 20 + Math.floor(random() * 25), "#63b06f");
   }
-  fillRect(target, 8, 55, 16, 2, "#2e4b32", 120);
   return target;
 }
 
 function drawBush(variant) {
   const target = canvas(28, 22);
   const random = mulberry32(hash(`bush:${variant}`));
+  drawSoftShadow(target, 14, 19, 9, 2.5, 1);
   fillDiamond(target, 14, 13, 11, 7, variant === 1 ? "#4f9a5c" : "#3f7d4c");
-  fillDiamond(target, 10, 10, 7, 5, "#5fa867");
+  fillDiamond(target, 17, 11, 6, 4, "#63ad6b");
   for (let index = 0; index < 6; index += 1) {
     setPixel(target, 5 + Math.floor(random() * 18), 8 + Math.floor(random() * 10), random() > 0.5 ? "#78bd7e" : "#2a5a35");
   }
@@ -995,14 +1204,14 @@ function drawBush(variant) {
     setPixel(target, 10, 9, "#f2c66d");
     setPixel(target, 17, 13, "#f7e7b0");
   }
-  fillRect(target, 3, 19, 22, 2, "#2e4b32", 110);
+  outlineSilhouette(target, "#1c3021");
   return target;
 }
 
 function drawFlowers(variant) {
   const target = canvas(28, 20);
   const random = mulberry32(hash(`flowers:${variant}`));
-  fillDiamond(target, 14, 14, 11, 5, "#4f8b52");
+  fillDiamond(target, 14, 14, 11, 5, "#4e8a57");
   const colors = variant === 0 ? ["#f2c66d", "#f7e7b0"] : ["#e9a6a0", "#c9ddff", "#f2c66d"];
   for (let index = 0; index < 9; index += 1) {
     const x = 5 + Math.floor(random() * 18);
@@ -1015,6 +1224,7 @@ function drawFlowers(variant) {
 
 function drawBench() {
   const target = canvas(30, 18);
+  drawSoftShadow(target, 15, 15, 12, 3, 0.9);
   fillRect(target, 4, 9, 22, 2, "#8f6d4c");
   fillRect(target, 4, 5, 22, 2, "#a9825c");
   fillRect(target, 6, 11, 2, 4, "#5e4732");
@@ -1025,6 +1235,7 @@ function drawBench() {
 
 function drawLamp() {
   const target = canvas(16, 44);
+  drawSoftShadow(target, 8, 41, 6, 2, 0.9);
   fillRect(target, 7, 16, 2, 26, "#4d5a4d");
   fillRect(target, 5, 40, 6, 2, "#3d493d");
   fillRect(target, 4, 9, 8, 8, "#38483c");
@@ -1036,6 +1247,7 @@ function drawLamp() {
 
 function drawFountain() {
   const target = canvas(36, 30);
+  drawSoftShadow(target, 18, 24, 15, 6, 1);
   fillDiamond(target, 18, 19, 14, 7, STONE);
   fillDiamond(target, 18, 19, 12, 5, WATER_DARK);
   fillDiamond(target, 18, 19, 10, 4, WATER);
@@ -1048,12 +1260,12 @@ function drawFountain() {
   setPixel(target, 16, 15, WATER);
   setPixel(target, 20, 15, WATER);
   setPixel(target, 18, 15, "#d6fbfb");
-  fillRect(target, 4, 27, 28, 2, "#2e4b32", 110);
   return target;
 }
 
 function drawPlanter() {
   const target = canvas(22, 22);
+  drawSoftShadow(target, 11, 19, 8, 2.5, 0.9);
   fillRect(target, 5, 12, 12, 7, "#8f6d4c");
   fillRect(target, 5, 12, 12, 2, "#a9825c");
   fillDiamond(target, 11, 10, 7, 4, "#4f9a5c");
@@ -1084,7 +1296,7 @@ function generateAssets() {
     return target;
   };
 
-  const groundKinds = ["grass", "park"];
+  const groundKinds = ["grass", "grass_busy", "park"];
   for (const kind of groundKinds) {
     for (let variant = 0; variant < 3; variant += 1) {
       add(`ground_${kind}_${variant}`, drawGround(kind, variant));
@@ -1153,6 +1365,28 @@ function blit(target, source, dx, dy, scale = 1) {
   }
 }
 
+/** Deterministic pseudo-activity used by the marketing previews only. */
+function previewCount(column, row, columns, rows) {
+  const peak = Math.max(
+    2,
+    12 -
+      Math.abs(column - Math.floor(columns / 2)) * 2 -
+      Math.abs(row - Math.floor(rows / 2)),
+  );
+  const noise = (column * 13 + row * 7) % 5;
+  return Math.max(0, peak - 4 + noise);
+}
+
+function previewGroundKey(column, row, columns, rows) {
+  const edge = column === 0 || row === 0 || column === columns - 1 || row === rows - 1;
+  if (edge) return "ground_path";
+  const count = previewCount(column, row, columns, rows);
+  const variant = (column * 7 + row * 3) % 3;
+  if (count === 0) return `ground_park_${variant}`;
+  if (count >= 7) return `ground_grass_busy_${variant}`;
+  return `ground_grass_${variant}`;
+}
+
 function composePreview(assets, options) {
   const { columns, rows, scale, width, height, originX, originY } = options;
   const target = canvas(width, height);
@@ -1169,13 +1403,7 @@ function composePreview(assets, options) {
     for (let column = 0; column < columns; column += 1) {
       const x = originX + (column - row) * 32 * scale;
       const y = originY + (column + row) * 16 * scale;
-      const edge = column === 0 || row === 0 || column === columns - 1 || row === rows - 1;
-      const groundKey = edge
-        ? "ground_path"
-        : column % 5 === 2 && row % 4 === 1
-          ? "ground_park_0"
-          : `ground_grass_${(column * 7 + row * 3) % 3}`;
-      const ground = assets.get(groundKey);
+      const ground = assets.get(previewGroundKey(column, row, columns, rows));
       blit(target, ground, x - 32 * scale, y - 16 * scale, scale);
     }
   }
@@ -1192,17 +1420,16 @@ function composePreview(assets, options) {
           items.push({
             depth,
             draw: () => {
-              const tree = assets.get((column + row) % 2 === 0 ? "deco_tree_0" : "deco_pine_0");
-              blit(target, tree, x - (tree.width * scale) / 2, y + 8 * scale - tree.height * scale, scale);
+              const kind = (column + row) % 3 === 0 ? "deco_bench" : "deco_lamp";
+              const deco = assets.get(kind);
+              blit(target, deco, x - (deco.width * scale) / 2, y + 8 * scale - deco.height * scale, scale);
             },
           });
         }
         continue;
       }
 
-      const peak = Math.max(2, 12 - Math.abs(column - Math.floor(columns / 2)) * 2 - Math.abs(row - Math.floor(rows / 2)));
-      const noise = (column * 13 + row * 7) % 5;
-      const count = Math.max(0, peak - 4 + noise);
+      const count = previewCount(column, row, columns, rows);
       if (count === 0) {
         if ((column + row) % 3 === 0) {
           items.push({
