@@ -23,6 +23,16 @@ export class InteractionSystem {
   ) {
     this.selectionGraphics = scene.add.graphics().setDepth(100_000);
     this.hoverGraphics = scene.add.graphics().setDepth(99_999);
+
+    // A slow pulse keeps the selected plot readable while panning the city.
+    scene.tweens.add({
+      targets: this.selectionGraphics,
+      alpha: { from: 1, to: 0.55 },
+      duration: 1000,
+      yoyo: true,
+      repeat: -1,
+      ease: Phaser.Math.Easing.Sine.InOut,
+    });
   }
 
   init(): void {
@@ -35,6 +45,7 @@ export class InteractionSystem {
     this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.handlePointerUp);
     this.scene.input.off(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove);
     this.scene.input.off(Phaser.Input.Events.GAME_OUT, this.handleGameOut);
+    this.scene.tweens.killTweensOf(this.selectionGraphics);
     this.selectionGraphics.destroy();
     this.hoverGraphics.destroy();
   }
@@ -121,16 +132,34 @@ export class InteractionSystem {
 
     graphics.clear();
     graphics.setDepth(100_000 + y);
+
     graphics.fillStyle(0xf2c66d, fillAlpha);
+    this.traceTilePath(graphics, x, y, halfWidth, halfHeight);
+    graphics.fillPath();
+
+    // Dark halo first so the gold ring stays legible on bright lawns.
+    graphics.lineStyle(lineWidth + 2, 0x0a120d, lineAlpha * 0.45);
+    this.traceTilePath(graphics, x, y, halfWidth, halfHeight);
+    graphics.strokePath();
+
     graphics.lineStyle(lineWidth, 0xf2c66d, lineAlpha);
+    this.traceTilePath(graphics, x, y, halfWidth, halfHeight);
+    graphics.strokePath();
+  }
+
+  private traceTilePath(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    halfWidth: number,
+    halfHeight: number,
+  ): void {
     graphics.beginPath();
     graphics.moveTo(x, y - halfHeight);
     graphics.lineTo(x + halfWidth, y);
     graphics.lineTo(x, y + halfHeight);
     graphics.lineTo(x - halfWidth, y);
     graphics.closePath();
-    graphics.fillPath();
-    graphics.strokePath();
   }
 
   private toSelectedTile(tile: CityTile): SelectedTile {

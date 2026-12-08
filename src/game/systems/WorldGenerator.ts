@@ -8,7 +8,15 @@ import { createDeterministicRandom } from "@/game/utils/deterministicRandom";
 import type { ContributionCalendar, ContributionDay } from "@/types/contributions";
 
 const GRASS_TEXTURES = ["ground_grass_0", "ground_grass_1", "ground_grass_2"] as const;
+const GRASS_BUSY_TEXTURES = [
+  "ground_grass_busy_0",
+  "ground_grass_busy_1",
+  "ground_grass_busy_2",
+] as const;
 const PARK_TEXTURES = ["ground_park_0", "ground_park_1", "ground_park_2"] as const;
+
+/** Busiest blocks get the warmer, sun-bleached lawn variant. */
+const BUSY_DAY_THRESHOLD = 7;
 
 /**
  * Deterministically converts a contribution calendar into a city. The only
@@ -135,6 +143,10 @@ function pickGroundTexture(args: {
   if (args.isLandmark) return "ground_plaza";
   if (args.count === 0) {
     return PARK_TEXTURES[Math.floor(args.random() * PARK_TEXTURES.length)] ?? "ground_park_0";
+  }
+  if (args.count >= BUSY_DAY_THRESHOLD) {
+    const index = Math.floor(args.random() * GRASS_BUSY_TEXTURES.length);
+    return GRASS_BUSY_TEXTURES[index] ?? "ground_grass_busy_0";
   }
   return GRASS_TEXTURES[Math.floor(args.random() * GRASS_TEXTURES.length)] ?? "ground_grass_0";
 }

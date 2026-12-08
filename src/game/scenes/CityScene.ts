@@ -130,7 +130,7 @@ export class CityScene extends Phaser.Scene {
         const x = (column - row) * (TILE_WIDTH / 2);
         const y = (column + row) * (TILE_HEIGHT / 2);
         this.add.image(x, y, "ground_path").setDepth(0);
-        this.addBorderTree(column, row, x, y);
+        this.addBorderDecor(column, row, x, y);
       }
     }
 
@@ -190,15 +190,19 @@ export class CityScene extends Phaser.Scene {
     }
   }
 
-  private addBorderTree(column: number, row: number, x: number, y: number): void {
+  /**
+   * The paved ring reads as a promenade, so it is furnished with lamps,
+   * benches and planters instead of trees growing out of the pavement.
+   */
+  private addBorderDecor(column: number, row: number, x: number, y: number): void {
     const random = createDeterministicRandom(`border:${column}:${row}:${this.city.seed}`);
-    if (random() > 0.16) return;
-    if ((column + row) % 2 !== 0 && random() > 0.5) return;
-    const texture = random() > 0.55 ? "deco_tree_1" : "deco_pine_1";
+    if (random() > 0.18) return;
+    const roll = random();
+    const texture = roll < 0.6 ? "deco_lamp" : roll < 0.86 ? "deco_bench" : "deco_planter";
     this.add
       .image(x, y + TILE_HEIGHT / 2, texture)
       .setOrigin(0.5, 1)
-      .setScale(0.75 + random() * 0.3)
+      .setScale(0.85 + random() * 0.2)
       .setDepth((column + row) * 10 + 3);
   }
 
