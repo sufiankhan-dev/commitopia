@@ -10,7 +10,19 @@ export function parseDateKey(dateKey: string): Date {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  return new Date(Date.UTC(year, month - 1, day));
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  // Date.UTC rolls impossible dates over (2024-02-31 becomes March 2). Reject
+  // them instead so a bad key can never silently shift the city grid.
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new Error(`Invalid date key: ${dateKey}`);
+  }
+
+  return date;
 }
 
 export function toDateKey(date: Date): string {

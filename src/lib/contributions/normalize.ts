@@ -48,7 +48,7 @@ export function normalizeContributionCalendar(
   options: NormalizeOptions = {},
 ): ContributionCalendar {
   const now = options.now ?? new Date();
-  const range = alignRange(options.range ?? deriveRange(raw));
+  const range = alignRange(options.range ?? deriveRange(raw, now));
 
   const apiDays = new Map<string, RawContributionDay>();
   for (const week of raw.weeks) {
@@ -154,7 +154,7 @@ function alignRange(range: ContributionRange): ContributionRange {
   return { startDate, endDate };
 }
 
-function deriveRange(raw: RawContributionCalendar): ContributionRange {
+function deriveRange(raw: RawContributionCalendar, now: Date): ContributionRange {
   let min: string | null = null;
   let max: string | null = null;
   for (const week of raw.weeks) {
@@ -165,8 +165,8 @@ function deriveRange(raw: RawContributionCalendar): ContributionRange {
     }
   }
   if (min === null || max === null) {
-    // No data at all: use a zero-filled year ending today.
-    const todayKey = new Date().toISOString().slice(0, 10);
+    // No data at all: use a zero-filled year ending on the caller's today.
+    const todayKey = toDateKey(now);
     return { startDate: addDaysToKey(todayKey, -364), endDate: todayKey };
   }
   return { startDate: min, endDate: max };

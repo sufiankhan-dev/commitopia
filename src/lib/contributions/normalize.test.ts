@@ -51,6 +51,22 @@ describe("normalizeContributionCalendar", () => {
     expect(marchFirst?.isFuture).toBe(true);
   });
 
+  it("derives an empty calendar's range from the injected clock", () => {
+    const clock = new Date("2024-02-29T12:00:00.000Z");
+    const calendar = normalizeContributionCalendar(
+      { totalContributions: 0, weeks: [] },
+      { now: clock },
+    );
+
+    expect(calendar.startDate).toBe("2023-02-26");
+    expect(calendar.endDate).toBe("2024-03-02");
+
+    const marchFirst = calendar.weeks
+      .flatMap((week) => week.days)
+      .find((day) => day.date === "2024-03-01");
+    expect(marchFirst?.isFuture).toBe(true);
+  });
+
   it("aligns arbitrary ranges to full weeks", () => {
     const calendar = normalizeContributionCalendar(
       { totalContributions: 0, weeks: [] },
