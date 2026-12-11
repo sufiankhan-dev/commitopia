@@ -33,17 +33,21 @@ export function getLevelProgress(totalXP: number): LevelProgress {
   const xp = Math.max(0, Math.floor(totalXP));
   const level = levelForXp(xp);
   const levelStartXP = xpForLevel(level);
-  const nextLevelXP = xpForLevel(level + 1);
+  const isMaxLevel = level >= LEVEL_RULES.maxLevel;
+
+  // There is no level 100: pointing at its threshold would leave the bar
+  // permanently short of 100% and advertise XP that can never be earned.
+  const nextLevelXP = isMaxLevel ? xp : xpForLevel(level + 1);
   const span = Math.max(1, nextLevelXP - levelStartXP);
-  const xpIntoLevel = xp - levelStartXP;
-  const progress = Math.min(1, Math.max(0, xpIntoLevel / span));
+  const xpIntoLevel = Math.max(0, xp - levelStartXP);
+  const progress = isMaxLevel ? 1 : Math.min(1, Math.max(0, xpIntoLevel / span));
 
   return {
     level,
     levelStartXP,
     nextLevelXP,
     xpIntoLevel,
-    xpToNextLevel: Math.max(0, nextLevelXP - xp),
+    xpToNextLevel: isMaxLevel ? 0 : Math.max(0, nextLevelXP - xp),
     progress,
   };
 }

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { calculateXp } from "@/lib/progression/xp";
 import { calculateStreaks } from "@/lib/progression/streaks";
-import { getLevelProgress, levelForXp, xpForLevel } from "@/lib/progression/levels";
+import {
+  LEVEL_RULES,
+  getLevelProgress,
+  levelForXp,
+  xpForLevel,
+} from "@/lib/progression/levels";
 import { calculateProgression } from "@/lib/progression";
 import { addDays, startOfUTCDay, toDateKey } from "@/lib/dates";
 import type { ContributionCalendar, ContributionDay } from "@/types/contributions";
@@ -126,6 +131,16 @@ describe("levels", () => {
     expect(progress.xpIntoLevel).toBe(300);
     expect(progress.xpToNextLevel).toBe(300);
     expect(progress.progress).toBeCloseTo(0.5);
+  });
+
+  it("treats the maximum level as complete instead of pointing past it", () => {
+    const maxLevelXP = xpForLevel(LEVEL_RULES.maxLevel);
+    const progress = getLevelProgress(maxLevelXP + 10_000);
+
+    expect(progress.level).toBe(LEVEL_RULES.maxLevel);
+    expect(progress.progress).toBe(1);
+    expect(progress.xpToNextLevel).toBe(0);
+    expect(progress.nextLevelXP).toBeLessThanOrEqual(maxLevelXP + 10_000);
   });
 });
 

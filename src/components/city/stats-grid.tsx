@@ -8,6 +8,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { LEVEL_RULES } from "@/lib/progression/levels";
 import type { ProgressionSnapshot } from "@/types/city";
 import { cn, formatNumber } from "@/lib/utils";
 
@@ -97,8 +98,9 @@ export function StatsGrid({ stats }: { stats: ProgressionSnapshot }) {
 }
 
 export function LevelProgressCard({ stats }: { stats: ProgressionSnapshot }) {
+  const isMaxLevel = stats.level >= LEVEL_RULES.maxLevel;
   const levelSpan = Math.max(1, stats.nextLevelXP - stats.levelStartXP);
-  const percent = Math.min(100, Math.max(0, Math.round((stats.xpIntoLevel / levelSpan) * 100)));
+  const percent = Math.min(100, Math.max(0, Math.round(stats.levelProgress * 100)));
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-surface/65 p-5 shadow-[0_24px_60px_-45px_rgba(0,0,0,0.9)]">
@@ -114,29 +116,45 @@ export function LevelProgressCard({ stats }: { stats: ProgressionSnapshot }) {
           </p>
           <div className="mt-2 flex items-end gap-2">
             <p className="font-pixel text-3xl leading-none text-foreground">{stats.level}</p>
-            <span className="mb-0.5 text-sm text-muted">→</span>
-            <p className="mb-0.5 font-pixel text-lg text-primary">{stats.level + 1}</p>
+            {isMaxLevel ? (
+              <span className="mb-0.5 rounded-md border border-gold/25 bg-gold/10 px-2 py-0.5 font-pixel text-[10px] uppercase tracking-[0.12em] text-gold">
+                Max
+              </span>
+            ) : (
+              <>
+                <span className="mb-0.5 text-sm text-muted">→</span>
+                <p className="mb-0.5 font-pixel text-lg text-primary">{stats.level + 1}</p>
+              </>
+            )}
           </div>
         </div>
         <div className="rounded-xl border border-gold/25 bg-gold/10 px-3 py-2 text-right">
           <p className="font-pixel text-sm text-gold">{percent}%</p>
-          <p className="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-muted">to next</p>
+          <p className="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-muted">
+            {isMaxLevel ? "complete" : "to next"}
+          </p>
         </div>
       </div>
 
       <Progress
         className="relative mt-4"
-        value={stats.xpIntoLevel}
-        max={levelSpan}
+        value={isMaxLevel ? 1 : stats.xpIntoLevel}
+        max={isMaxLevel ? 1 : levelSpan}
         label={`${formatNumber(stats.totalXP)} total XP`}
       />
 
       <div className="relative mt-3 flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span>
-          <span className="font-semibold text-primary">{formatNumber(stats.xpToNextLevel)} XP</span>{" "}
-          to level {stats.level + 1}
-        </span>
-        <span>{formatNumber(levelSpan)} XP per level</span>
+        {isMaxLevel ? (
+          <span className="font-semibold text-gold">Maximum builder rank reached</span>
+        ) : (
+          <span>
+            <span className="font-semibold text-primary">
+              {formatNumber(stats.xpToNextLevel)} XP
+            </span>{" "}
+            to level {stats.level + 1}
+          </span>
+        )}
+        <span>{isMaxLevel ? "Top rank" : `${formatNumber(levelSpan)} XP per level`}</span>
       </div>
     </div>
   );
