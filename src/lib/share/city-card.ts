@@ -21,6 +21,24 @@ const COLORS = {
   muted: "#A0ADA2",
 } as const;
 
+/**
+ * `next/font/local` registers generated family names (for example `spaceGrotesk`,
+ * not `Space Grotesk`). Reading the CSS variables keeps the canvas in sync with
+ * whatever the app actually loaded instead of silently falling back.
+ */
+function readFontVariable(name: string, fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+function resolveFonts(): { pixel: string; sans: string } {
+  return {
+    pixel: readFontVariable("--font-silkscreen", "ui-monospace, monospace"),
+    sans: readFontVariable("--font-space-grotesk", "ui-sans-serif, system-ui, sans-serif"),
+  };
+}
+
 function roundedRect(
   context: CanvasRenderingContext2D,
   x: number,
@@ -123,6 +141,7 @@ function findContentBounds(image: HTMLImageElement): ContentBounds {
  */
 export async function createCityShareCard(data: ShareCardData): Promise<Blob> {
   await document.fonts.ready;
+  const fonts = resolveFonts();
 
   const width = 1600;
   const height = 1000;
@@ -145,29 +164,29 @@ export async function createCityShareCard(data: ShareCardData): Promise<Blob> {
 
   drawPixelMark(context, 80, 58);
   context.fillStyle = COLORS.text;
-  context.font = "700 30px Silkscreen, monospace";
+  context.font = `700 30px ${fonts.pixel}`;
   context.textBaseline = "alphabetic";
   context.fillText("COMMITOPIA", 132, 92);
 
   context.fillStyle = COLORS.muted;
-  context.font = "400 20px 'Space Grotesk', sans-serif";
+  context.font = `400 20px ${fonts.sans}`;
   context.fillText("YOUR CODE BUILDS YOUR WORLD", 132, 120);
 
   context.fillStyle = COLORS.gold;
-  context.font = "700 22px 'Space Grotesk', sans-serif";
+  context.font = `700 22px ${fonts.sans}`;
   context.textAlign = "right";
   context.fillText(`LEVEL ${data.level}`, width - 80, 82);
   context.fillStyle = COLORS.primary;
-  context.font = "600 20px 'Space Grotesk', sans-serif";
+  context.font = `600 20px ${fonts.sans}`;
   context.fillText(`${formatNumber(data.totalXP)} XP`, width - 80, 112);
   context.textAlign = "left";
 
   context.fillStyle = COLORS.text;
-  context.font = "700 54px Silkscreen, monospace";
+  context.font = `700 54px ${fonts.pixel}`;
   context.fillText(`${data.username}'s city`, 80, 210);
 
   context.fillStyle = COLORS.muted;
-  context.font = "400 24px 'Space Grotesk', sans-serif";
+  context.font = `400 24px ${fonts.sans}`;
   context.fillText(data.cityName, 82, 246);
 
   const frameX = 80;
@@ -218,10 +237,10 @@ export async function createCityShareCard(data: ShareCardData): Promise<Blob> {
   stats.forEach(([label, value], index) => {
     const x = 80 + statWidth * index;
     context.fillStyle = COLORS.secondary;
-    context.font = "700 34px Silkscreen, monospace";
+    context.font = `700 34px ${fonts.pixel}`;
     context.fillText(value, x, 890);
     context.fillStyle = COLORS.muted;
-    context.font = "600 18px 'Space Grotesk', sans-serif";
+    context.font = `600 18px ${fonts.sans}`;
     context.fillText(label, x, 922);
   });
 
@@ -233,10 +252,10 @@ export async function createCityShareCard(data: ShareCardData): Promise<Blob> {
   context.stroke();
 
   context.fillStyle = COLORS.text;
-  context.font = "400 22px 'Space Grotesk', sans-serif";
+  context.font = `400 22px ${fonts.sans}`;
   context.fillText("Your code builds your world.", 80, 978);
   context.fillStyle = COLORS.primary;
-  context.font = "700 20px Silkscreen, monospace";
+  context.font = `700 20px ${fonts.pixel}`;
   context.textAlign = "right";
   context.fillText("COMMITOPIA", width - 80, 976);
   context.textAlign = "left";

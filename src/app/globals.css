@@ -95,11 +95,18 @@
     background-image:
       radial-gradient(ellipse 90% 46% at 50% -12%, rgba(119, 214, 139, 0.09), transparent 62%),
       radial-gradient(ellipse 50% 36% at 100% 0%, rgba(242, 198, 109, 0.035), transparent 70%);
-    background-attachment: fixed;
+    /* Fixed backgrounds force a full repaint on scroll on mobile GPUs. */
+    background-attachment: scroll;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      background-attachment: fixed;
+    }
   }
 
   ::selection {

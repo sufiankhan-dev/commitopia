@@ -12,6 +12,14 @@ const LEVELS = [
   "bg-primary",
 ] as const;
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+function monthLabel(date: string): string {
+  const [year, month] = date.split("-");
+  const name = MONTHS[Number(month) - 1];
+  return name && year ? `${name} ${year}` : date;
+}
+
 function levelForCount(count: number): number {
   if (count <= 0) return 0;
   if (count === 1) return 1;
@@ -36,6 +44,12 @@ export function ContributionSummary({
     (best, day) => (day.contributionCount > best.count ? { count: day.contributionCount, date: day.date } : best),
     { count: 0, date: "" },
   );
+  const firstVisibleDay = visibleWeeks[0]?.days.find((day) => !day.isFuture);
+  const lastVisibleDay = visibleDays[visibleDays.length - 1];
+  const rangeLabel =
+    firstVisibleDay && lastVisibleDay
+      ? `${monthLabel(firstVisibleDay.date)} – ${monthLabel(lastVisibleDay.date)}`
+      : `${calendar.startDate.slice(0, 4)}–${calendar.endDate.slice(0, 4)}`;
 
   return (
     <Card className="overflow-hidden bg-surface/60">
@@ -44,11 +58,11 @@ export function ContributionSummary({
           <div>
             <CardTitle>Contribution summary</CardTitle>
             <CardDescription>
-              {formatNumber(total)} contributions across the last {visibleWeeks.length} weeks
+              {formatNumber(total)} contributions across the recent {visibleWeeks.length} weeks
             </CardDescription>
           </div>
           <span className="rounded-md border border-border/70 bg-background/50 px-2 py-1 font-pixel text-[9px] uppercase tracking-[0.12em] text-muted">
-            {calendar.startDate.slice(0, 4)}–{calendar.endDate.slice(0, 4)}
+            {rangeLabel}
           </span>
         </div>
       </CardHeader>
