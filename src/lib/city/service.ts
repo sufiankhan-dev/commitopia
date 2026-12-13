@@ -1,6 +1,8 @@
 import "server-only";
 
 import { desc, eq } from "drizzle-orm";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { cache } from "react";
 import { achievementViews, evaluateAchievements } from "@/lib/achievements/evaluate";
 import { reconcileFutureDays } from "@/lib/contributions/normalize";
 import { getContributionData, type ContributionData } from "@/lib/contributions/service";
@@ -46,6 +48,38 @@ export function cityPublicPath(username: string): string {
   return `/city/${encodeURIComponent(username.toLowerCase())}`;
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "23505"
+  );
+}
+
+/**
+ * A GitHub login can be released and reclaimed by another account while the
+ * previous owner has not synced yet. In that case the handle is already taken,
+ * so derive a stable, URL-safe fallback instead of failing the dashboard.
+ */
+function fallbackHandle(username: string, userId: string): string {
+  const suffix = userId.replace(/[^a-z0-9]/gi, "").slice(-8).toLowerCase() || "city";
+  const maxBase = Math.max(1, 38 - suffix.length);
+  const base = username.slice(0, maxBase).replace(/-+$/, "") || "player";
+  return `${base}-${suffix}`;
+}
+
+/**
+ * Request-scoped so the dashboard layout and page share a single city lookup.
+ */
+async function readOwnedCity(userId: string) {
+  const db = getDb();
+  const [row] = await db.select().from(city).where(eq(city.userId, userId)).limit(1);
+  return row ?? null;
+}
+
+const selectOwnedCity = cache(readOwnedCity);
+
 function toCitySettings(
   row: typeof city.$inferSelect,
   appUrl: string,
@@ -86,31 +120,53 @@ async function persistAndBuild(
   const username = contributions.viewer.login.toLowerCase();
   const unlockedNow = evaluateAchievements(stats);
 
-  let [cityRow] = await db
-    .select()
-    .from(city)
-    .where(eq(city.userId, dashboardUser.id))
-    .limit(1);
+  let cityRow = await selectOwnedCity(dashboardUser.id);
 
   if (!cityRow) {
-    const inserted = await db
+    const baseValues = {
+      userId: dashboardUser.id,
+      username,
+      name: `${contributions.viewer.login}'s City`,
+      isPublic: false,
+    };
+
+    // Two tabs opening the dashboard at once must not race on the unique
+    // userId; the loser simply reads the row the winner inserted.
+    await db
       .insert(city)
-      .values({
-        id: crypto.randomUUID(),
-        userId: dashboardUser.id,
-        username,
-        name: `${contributions.viewer.login}'s City`,
-        isPublic: false,
-      })
-      .returning();
-    cityRow = inserted[0];
+      .values({ id: crypto.randomUUID(), ...baseValues })
+      .onConflictDoNothing();
+
+    cityRow = await readOwnedCity(dashboardUser.id);
+
+    if (!cityRow) {
+      const [inserted] = await db
+        .insert(city)
+        .values({
+          id: crypto.randomUUID(),
+          ...baseValues,
+          username: fallbackHandle(username, dashboardUser.id),
+        })
+        .onConflictDoNothing()
+        .returning();
+      cityRow = inserted ?? (await readOwnedCity(dashboardUser.id));
+    }
   } else if (cityRow.username !== username) {
-    const updated = await db
-      .update(city)
-      .set({ username, updatedAt: new Date() })
-      .where(eq(city.userId, dashboardUser.id))
-      .returning();
-    cityRow = updated[0];
+    try {
+      const [updated] = await db
+        .update(city)
+        .set({ username, updatedAt: new Date() })
+        .where(eq(city.userId, dashboardUser.id))
+        .returning();
+      if (updated) cityRow = updated;
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // Another account currently holds this login. Keep the existing public
+      // handle; it becomes correct again once GitHub releases the old name.
+      console.warn(
+        "City username is owned by another account; keeping the previous handle.",
+      );
+    }
   }
 
   if (!cityRow) {
@@ -254,10 +310,45 @@ export async function getPublicCity(usernameInput: string): Promise<PublicCityRe
   };
 }
 
+/**
+ * Public profiles are the shareable, high-traffic surface. The underlying
+ * loader performs three queries per view, so cache the composed result briefly
+ * and invalidate it explicitly whenever an owner changes their settings.
+ */
+const cachedPublicCity = unstable_cache(getPublicCity, ["public-city"], {
+  revalidate: 60,
+  tags: ["public-city"],
+});
+
+export function getPublicCityCached(usernameInput: string): Promise<PublicCityResult> {
+  return cachedPublicCity(usernameInput);
+}
+
+/**
+ * Public handles for the sitemap. Cached with the same tag as the profiles so
+ * privacy and rename changes propagate together.
+ */
+export const getPublicCityUsernames = unstable_cache(
+  async (): Promise<{ username: string; updatedAt: string }[]> => {
+    const db = getDb();
+    const rows = await db
+      .select({ username: city.username, updatedAt: city.updatedAt })
+      .from(city)
+      .where(eq(city.isPublic, true))
+      .orderBy(desc(city.updatedAt))
+      .limit(5000);
+
+    return rows.map((row) => ({
+      username: row.username,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  },
+  ["public-city-usernames"],
+  { revalidate: 300, tags: ["public-city"] },
+);
+
 export async function getOwnedCity(userId: string) {
-  const db = getDb();
-  const [row] = await db.select().from(city).where(eq(city.userId, userId)).limit(1);
-  return row ?? null;
+  return selectOwnedCity(userId);
 }
 
 export async function getOwnedCitySettings(userId: string): Promise<CitySettings | null> {
@@ -290,5 +381,9 @@ export async function updateOwnedCity(
   if (!row) {
     throw new CityNotFoundError();
   }
+
+  // Privacy and name changes must show up immediately on the public profile.
+  revalidateTag("public-city");
+
   return toCitySettings(row, appUrl);
 }

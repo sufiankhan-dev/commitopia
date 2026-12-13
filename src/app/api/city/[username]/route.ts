@@ -1,5 +1,5 @@
 import { errorResponse, jsonError, jsonOk } from "@/lib/api/responses";
-import { getPublicCity, normalizeUsername } from "@/lib/city/service";
+import { getPublicCityCached, normalizeUsername } from "@/lib/city/service";
 import { isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export async function GET(
   }
 
   try {
-    const result = await getPublicCity(normalized);
+    const result = await getPublicCityCached(normalized);
 
     if (result.status === "not_found") {
       return jsonError("No public city exists for that username.", 404, "CITY_NOT_FOUND");
@@ -39,7 +39,10 @@ export async function GET(
       );
     }
 
-    return jsonOk({ status: "ok", city: result.data });
+    return jsonOk(
+      { status: "ok", city: result.data },
+      { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } },
+    );
   } catch (error) {
     return errorResponse(error);
   }

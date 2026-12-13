@@ -16,14 +16,14 @@ import { SiteHeader } from "@/components/site/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getPublicCity } from "@/lib/city/service";
+import { cityPublicPath, getPublicCityCached } from "@/lib/city/service";
 import { isDatabaseConfigured } from "@/lib/db";
 import { getCurrentSession } from "@/lib/session";
 import { formatNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const loadPublicCity = cache(getPublicCity);
+const loadPublicCity = cache(getPublicCityCached);
 
 type PageProps = { params: Promise<{ username: string }> };
 
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: "City unavailable" };
   }
 
-  let result: Awaited<ReturnType<typeof getPublicCity>>;
+  let result: Awaited<ReturnType<typeof getPublicCityCached>>;
   try {
     result = await loadPublicCity(username);
   } catch {
@@ -49,7 +49,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     openGraph: {
       title: `${result.data.username}'s Commitopia city`,
       description: `Level ${result.data.level} · ${formatNumber(result.data.totalXP)} XP · ${formatNumber(result.data.totalContributions)} contributions`,
-      images: ["/assets/previews/hero-city.png"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${result.data.username}'s Commitopia city`,
+      description: `Level ${result.data.level} · ${formatNumber(result.data.totalXP)} XP · ${formatNumber(result.data.totalContributions)} contributions`,
     },
   };
 }
@@ -65,8 +69,11 @@ export default async function PublicCityPage({ params }: PageProps) {
   try {
     result = await loadPublicCity(username);
   } catch (error) {
+    // A configured deployment can still fail to reach the database. That is a
+    // temporary outage, not a missing setup step, so say so instead of sending
+    // the visitor to the configuration guide.
     console.error("Could not load public city", error instanceof Error ? error.message : error);
-    return <Unavailable username={username} />;
+    return <LoadFailed username={username} />;
   }
 
   if (result.status === "not_found") notFound();
@@ -266,6 +273,36 @@ function Avatar({ avatarUrl, username }: { avatarUrl: string | null; username: s
         className="relative size-14 rounded-xl object-cover"
       />
     </span>
+  );
+}
+
+function LoadFailed({ username }: { username: string }) {
+  return (
+    <>
+      <SiteHeader />
+      <main
+        id="main-content"
+        className="mx-auto flex min-h-[60vh] w-full max-w-2xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6"
+      >
+        <Badge variant="gold" className="mb-4">
+          Temporarily unavailable
+        </Badge>
+        <h1 className="text-3xl font-medium tracking-tight">This city could not be loaded</h1>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
+          Commitopia could not reach its database while looking up {"@"}
+          {username}. The city itself is safe — please try again in a moment.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Button asChild variant="secondary">
+            <Link href="/">Back home</Link>
+          </Button>
+          <Button asChild>
+            <Link href={cityPublicPath(username)}>Try again</Link>
+          </Button>
+        </div>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 
