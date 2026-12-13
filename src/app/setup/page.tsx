@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   description: "Configure Commitopia with GitHub OAuth, Better Auth and a Neon database.",
 };
 
+// The status checklist reads process.env, so it must reflect the running
+// deployment rather than whatever was present when the page was prerendered.
+export const dynamic = "force-dynamic";
+
 const envSnippet = `DATABASE_URL=
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=http://localhost:3000

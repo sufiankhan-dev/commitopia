@@ -1,7 +1,9 @@
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { errorResponse, jsonError, jsonOk, unauthorized } from "@/lib/api/responses";
 import {
   CityNotFoundError,
+  cityPublicPath,
   getOwnedCitySettings,
   updateOwnedCity,
 } from "@/lib/city/service";
@@ -61,6 +63,12 @@ export async function PATCH(request: Request) {
 
     try {
       const city = await updateOwnedCity(session.user.id, parsed.data);
+      // Saving happens in a client fetch, so the router has no idea the page's
+      // server data changed. Mark the affected paths stale so the follow-up
+      // router.refresh() actually re-renders with the new name and privacy.
+      revalidatePath("/dashboard");
+      revalidatePath("/dashboard/city");
+      revalidatePath(cityPublicPath(city.username));
       return jsonOk({ city });
     } catch (error) {
       if (error instanceof CityNotFoundError) {

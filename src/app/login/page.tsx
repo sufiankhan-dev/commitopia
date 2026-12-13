@@ -21,8 +21,17 @@ export const metadata: Metadata = {
 };
 
 function safeCallbackUrl(value: string | undefined): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
-  return value;
+  if (!value) return "/dashboard";
+  try {
+    // Resolve against a fixed origin and compare: absolute URLs and
+    // protocol-relative tricks like `/\\evil.com` fail the origin check.
+    const base = "https://commitopia.local";
+    const url = new URL(value, base);
+    if (url.origin !== base) return "/dashboard";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/dashboard";
+  }
 }
 
 export default async function LoginPage({
