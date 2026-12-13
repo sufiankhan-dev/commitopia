@@ -71,6 +71,8 @@ export interface CityGameOptions {
 export interface CityGameController {
   resetView: () => void;
   zoomBy: (factor: number) => void;
+  /** Move the selection by grid units; the camera follows the new tile. */
+  moveSelection: (deltaColumn: number, deltaRow: number) => void;
   capture: () => Promise<HTMLImageElement>;
   destroy: () => void;
 }

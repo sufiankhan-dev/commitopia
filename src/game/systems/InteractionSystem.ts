@@ -20,19 +20,23 @@ export class InteractionSystem {
     private readonly dragState: DragState,
     private readonly onSelect: (tile: SelectedTile) => void,
     private readonly readOnly: boolean,
+    private readonly reducedMotion = false,
   ) {
     this.selectionGraphics = scene.add.graphics().setDepth(100_000);
     this.hoverGraphics = scene.add.graphics().setDepth(99_999);
 
     // A slow pulse keeps the selected plot readable while panning the city.
-    scene.tweens.add({
-      targets: this.selectionGraphics,
-      alpha: { from: 1, to: 0.55 },
-      duration: 1000,
-      yoyo: true,
-      repeat: -1,
-      ease: Phaser.Math.Easing.Sine.InOut,
-    });
+    // Users who ask for reduced motion get a steady ring instead.
+    if (!this.reducedMotion) {
+      scene.tweens.add({
+        targets: this.selectionGraphics,
+        alpha: { from: 1, to: 0.55 },
+        duration: 1000,
+        yoyo: true,
+        repeat: -1,
+        ease: Phaser.Math.Easing.Sine.InOut,
+      });
+    }
   }
 
   init(): void {
@@ -54,6 +58,27 @@ export class InteractionSystem {
     this.selectedKey = `${tile.column},${tile.row}`;
     this.drawHighlight(this.selectionGraphics, tile, 0.16, 1, 2);
     this.onSelect(this.toSelectedTile(tile));
+  }
+
+  /**
+   * Moves the selection by grid steps (column = week, row = weekday). Used by
+   * the keyboard controls so the world is explorable without a pointer.
+   */
+  moveSelection(deltaColumn: number, deltaRow: number): CityTile | null {
+    const current = this.selectedKey ? this.city.tilesByKey[this.selectedKey] : null;
+    const base = current ?? this.defaultTile();
+    if (!base) return null;
+
+    const column = Phaser.Math.Clamp(base.column + deltaColumn, 0, this.city.width - 1);
+    const row = Phaser.Math.Clamp(base.row + deltaRow, 0, this.city.height - 1);
+    const next = this.city.tilesByKey[`${column},${row}`] ?? base;
+
+    this.selectTile(next);
+    return next;
+  }
+
+  private defaultTile(): CityTile | null {
+    return this.city.tiles[0] ?? null;
   }
 
   setSelectionVisible(visible: boolean): void {

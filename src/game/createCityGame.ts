@@ -68,6 +68,14 @@ export function createCityGame(options: CityGameOptions): CityGameController {
         // Ignore zoom input before the scene is ready.
       }
     },
+    moveSelection: (deltaColumn: number, deltaRow: number) => {
+      if (destroyed) return;
+      try {
+        getCityScene().moveSelection(deltaColumn, deltaRow);
+      } catch {
+        // Ignore navigation input before the scene is ready.
+      }
+    },
     capture: async () => {
       if (destroyed) {
         throw new Error("The city is no longer available.");

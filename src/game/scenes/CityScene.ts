@@ -11,6 +11,7 @@ const MAX_CAPTURE_WAIT_MS = 6_000;
 export class CityScene extends Phaser.Scene {
   private city!: GeneratedCity;
   private readOnly = false;
+  private reducedMotion = false;
   private cameraSystem?: CameraSystem;
   private interaction?: InteractionSystem;
   private worldBounds!: Phaser.Geom.Rectangle;
@@ -23,6 +24,7 @@ export class CityScene extends Phaser.Scene {
     try {
       this.city = this.game.registry.get("commitopia:city") as GeneratedCity;
       this.readOnly = Boolean(this.game.registry.get("commitopia:readOnly"));
+      this.reducedMotion = this.prefersReducedMotion();
 
       if (!this.city) {
         throw new Error("City data is missing");
@@ -42,6 +44,7 @@ export class CityScene extends Phaser.Scene {
         this.cameraSystem.dragState,
         (tile) => this.game.events.emit("commitopia:tile-selected", tile),
         this.readOnly,
+        this.reducedMotion,
       );
       this.interaction.init();
 
@@ -68,6 +71,21 @@ export class CityScene extends Phaser.Scene {
 
   zoomBy(factor: number): void {
     this.cameraSystem?.zoomBy(factor);
+  }
+
+  moveSelection(deltaColumn: number, deltaRow: number): void {
+    const tile = this.interaction?.moveSelection(deltaColumn, deltaRow);
+    if (!tile) return;
+    const x = (tile.column - tile.row) * (TILE_WIDTH / 2);
+    const y = (tile.column + tile.row) * (TILE_HEIGHT / 2);
+    this.cameraSystem?.focusWorldPoint(x, y, this.reducedMotion);
+  }
+
+  private prefersReducedMotion(): boolean {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return false;
+    }
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   async captureCity(): Promise<HTMLImageElement> {
@@ -149,7 +167,7 @@ export class CityScene extends Phaser.Scene {
           .setDepth(depth + 5);
         building.setData("tileKey", `${tile.column},${tile.row}`);
         building.setInteractive({ useHandCursor: true });
-        if (tile.isLandmark) {
+        if (tile.isLandmark && !this.reducedMotion) {
           this.tweens.add({
             targets: building,
             y: building.y - 1.5,

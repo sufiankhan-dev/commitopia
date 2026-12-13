@@ -40,6 +40,38 @@ export interface CityGameProps {
 
 type Status = "loading" | "ready" | "error";
 
+/**
+ * Keeps the calendar object stable as long as the underlying city is the same.
+ * Server refreshes (renaming, privacy toggles) hand us a new object with an
+ * identical signature; without this the Phaser game would be torn down and
+ * rebuilt, resetting the camera and selection.
+ */
+function calendarSignature(calendar: ContributionCalendar): string {
+  let hash = 2166136261;
+  for (const week of calendar.weeks) {
+    for (const day of week.days) {
+      hash ^= day.contributionCount;
+      hash = Math.imul(hash, 16777619);
+      hash ^= day.isFuture ? 1 : 0;
+      hash = Math.imul(hash, 16777619);
+    }
+  }
+  return `${calendar.startDate}:${calendar.endDate}:${calendar.weeks.length}:${hash >>> 0}`;
+}
+
+function useStableCalendar(calendar: ContributionCalendar): ContributionCalendar {
+  const signature = calendarSignature(calendar);
+  const [stable, setStable] = useState(calendar);
+  const signatureRef = useRef(signature);
+
+  if (signatureRef.current !== signature) {
+    signatureRef.current = signature;
+    setStable(calendar);
+  }
+
+  return stable;
+}
+
 export function CityGame({
   calendar,
   username,
@@ -52,10 +84,12 @@ export function CityGame({
   const containerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<CityGameController | null>(null);
+  const stableCalendar = useStableCalendar(calendar);
   const [status, setStatus] = useState<Status>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selected, setSelected] = useState<SelectedTile | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     const parent = containerRef.current;
@@ -72,7 +106,7 @@ export function CityGame({
         if (cancelled) return;
         controller = createCityGame({
           parent,
-          calendar,
+          calendar: stableCalendar,
           username,
           readOnly,
           onReady: () => {
@@ -103,7 +137,15 @@ export function CityGame({
       controller?.destroy();
       controllerRef.current = null;
     };
-  }, [calendar, username, readOnly]);
+  }, [stableCalendar, username, readOnly]);
+
+  useEffect(() => {
+    const onChange = () => {
+      setIsFullscreen(document.fullscreenElement === frameRef.current);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
 
   const handleDownload = useCallback(async () => {
     const controller = controllerRef.current;
@@ -143,6 +185,49 @@ export function CityGame({
     }
   }, []);
 
+  const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+
+    switch (event.key) {
+      case "ArrowLeft":
+        controller.moveSelection(-1, 0);
+        break;
+      case "ArrowRight":
+        controller.moveSelection(1, 0);
+        break;
+      case "ArrowUp":
+        controller.moveSelection(0, -1);
+        break;
+      case "ArrowDown":
+        controller.moveSelection(0, 1);
+        break;
+      case "+":
+      case "=":
+        controller.zoomBy(1.25);
+        break;
+      case "-":
+      case "_":
+        controller.zoomBy(0.8);
+        break;
+      case "0":
+      case "r":
+      case "R":
+        controller.resetView();
+        break;
+      case "Home":
+        controller.moveSelection(-1000, -1000);
+        break;
+      case "End":
+        controller.moveSelection(1000, 1000);
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+  }, []);
+
   return (
     <div
       ref={frameRef}
@@ -155,17 +240,25 @@ export function CityGame({
         <div
           ref={containerRef}
           role="application"
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+          onPointerDown={(event) => event.currentTarget.focus({ preventScroll: true })}
+          aria-describedby="city-controls-hint"
           aria-label={`Interactive pixel art city for ${username}. Drag to pan, scroll to zoom, and select a day to inspect it.`}
           className={cn(
-            "min-h-[24rem] w-full touch-none [&>canvas]:!h-full [&>canvas]:!w-full",
+            "min-h-[24rem] w-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background [&>canvas]:!h-full [&>canvas]:!w-full",
             heightClassName,
           )}
         />
+        <p id="city-controls-hint" className="sr-only">
+          Use the arrow keys to move between days, plus and minus to zoom, Home and End to
+          jump to the first or latest day, and 0 to reset the view.
+        </p>
 
         {status === "loading" ? (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-[2px]">
             <span className="grid size-12 place-items-center rounded-2xl border border-primary/25 bg-primary/10">
-              <Loader2 className="size-6 animate-spin text-primary" aria-hidden />
+              <Loader2 className="size-6 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
             </span>
             <p className="font-pixel text-sm text-secondary">Building {cityName}…</p>
             <p className="text-xs text-muted">Laying streets and raising buildings</p>
@@ -210,7 +303,10 @@ export function CityGame({
               <IconButton label="Reset view" onClick={() => controllerRef.current?.resetView()}>
                 <LocateFixed className="size-4" aria-hidden />
               </IconButton>
-              <IconButton label="Enter fullscreen" onClick={handleFullscreen}>
+              <IconButton
+                label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                onClick={handleFullscreen}
+              >
                 <Maximize2 className="size-4" aria-hidden />
               </IconButton>
               <IconButton
@@ -229,7 +325,11 @@ export function CityGame({
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-4">
-          <div className="pointer-events-auto max-w-sm rounded-xl border border-border/80 bg-background/88 px-3.5 py-3 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)] backdrop-blur-md">
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            className="pointer-events-auto max-w-sm rounded-xl border border-border/80 bg-background/88 px-3.5 py-3 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)] backdrop-blur-md"
+          >
             {selected ? (
               <>
                 <div className="flex flex-wrap items-center gap-2">
@@ -277,7 +377,7 @@ export function CityGame({
           </div>
 
           <div className="pointer-events-none hidden rounded-lg border border-border/60 bg-background/75 px-2.5 py-1.5 text-[9px] uppercase tracking-[0.14em] text-muted backdrop-blur-sm sm:block">
-            Drag to pan · Scroll to zoom
+            Drag to pan · Scroll to zoom · Arrow keys explore
           </div>
         </div>
 
@@ -309,7 +409,7 @@ function IconButton({
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex size-9 items-center justify-center border-b border-border/60 text-muted transition-colors last:border-b-0 hover:bg-primary/12 hover:text-primary disabled:pointer-events-none disabled:opacity-40"
+      className="flex size-8 items-center justify-center border-b border-border/60 text-muted transition-colors last:border-b-0 hover:bg-primary/12 hover:text-primary disabled:pointer-events-none disabled:opacity-40 sm:size-9"
     >
       {children}
     </button>

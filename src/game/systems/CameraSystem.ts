@@ -130,6 +130,41 @@ export class CameraSystem {
     this.camera.zoomTo(target, 180, Phaser.Math.Easing.Sine.Out);
   }
 
+  /**
+   * Pans the camera towards a world point when it is near the edge of the
+   * viewport. Keyboard selection uses this so the focused tile stays visible
+   * without yanking the camera on every key press.
+   */
+  focusWorldPoint(x: number, y: number, reducedMotion = false): void {
+    const camera = this.camera;
+    const viewWidth = camera.width / camera.zoom;
+    const viewHeight = camera.height / camera.zoom;
+    const marginX = viewWidth * 0.22;
+    const marginY = viewHeight * 0.22;
+    // Phaser derives midPoint as scroll + half the *screen* size (zoom is
+    // applied when the world view is built), so mirror that here.
+    const midX = camera.scrollX + camera.width / 2;
+    const midY = camera.scrollY + camera.height / 2;
+
+    const nearEdge =
+      x < midX - viewWidth / 2 + marginX ||
+      x > midX + viewWidth / 2 - marginX ||
+      y < midY - viewHeight / 2 + marginY ||
+      y > midY + viewHeight / 2 - marginY;
+
+    if (!nearEdge) return;
+
+    this.hasUserInteracted = true;
+    if (reducedMotion) {
+      camera.centerOn(x, y);
+      this.clampScroll();
+      return;
+    }
+    camera.pan(x, y, 200, Phaser.Math.Easing.Sine.InOut, false, (_camera, progress) => {
+      if (progress === 1) this.clampScroll();
+    });
+  }
+
   private fit(animate: boolean): void {
     const viewWidth = this.camera.width;
     const viewHeight = this.camera.height;
